@@ -1,4 +1,4 @@
-"""Reads raw offers (offers_sample_*.json or fetch_all JSON Lines), cleans them
+"""Reads raw offers (offers_sample_*.json or the store's JSON Lines), cleans them
 and cuts each one into the text pieces that get embedded."""
 
 import json
@@ -104,7 +104,7 @@ class RawOffer(BaseModel):
     # again.
     experience_level: str | None = None
 
-    # Older downloaders (fetch_offers.py, fetch_all.py) keep the page's values
+    # Offers saved by older downloaders keep the page's values
     # as they were: null for a missing title or city, a single string for one
     # form of employment.
     @field_validator("title", "company", "location", "description", mode="before")
@@ -172,13 +172,13 @@ def _json_lines(text: str) -> tuple[list, int]:
 
 
 def load_raw_offers(paths: list[Path]) -> list[RawOffer]:
-    """Read offer files: a JSON list, or one offer per line (fetch_all.py).
+    """Read offer files: a JSON list, or one offer per line (JSON Lines).
 
     The format is recognised from the content, not the extension, so a renamed
     file still loads. A folder means every *.json and *.jsonl file in it.
     A broken line (an interrupted download) or a record without id, URL or
     source is skipped and counted, so one bad offer does not stop the import.
-    A file that holds no offers at all (e.g. options.json) is skipped.
+    A file that holds no offers at all (e.g. a profile) is skipped.
     """
     files: list[Path] = []
     for path in paths:

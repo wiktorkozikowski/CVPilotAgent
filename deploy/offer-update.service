@@ -12,7 +12,7 @@ Group=ubuntu
 WorkingDirectory=/home/ubuntu/server/CVpilot
 EnvironmentFile=/etc/cvpilot.env
 # --seed is read only while the offer store is empty: the first run fills it
-# from the offer files in data/ (samples and fetch_all.py output).
+# from the offer files in data/ (the offers_sample_*.json files).
 ExecStart=/home/ubuntu/server/CVpilot/.venv/bin/python -m offer_server.update --seed /home/ubuntu/server/CVpilot/data
 # A run downloads for at most 50 minutes; this is the hard stop.
 TimeoutStartSec=58min

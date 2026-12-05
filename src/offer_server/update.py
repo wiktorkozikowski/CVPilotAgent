@@ -285,7 +285,7 @@ def main() -> None:
         nargs="*",
         type=Path,
         default=[],
-        help="dołącz oferty z plików (np. *_offers.jsonl z fetch_all.py)",
+        help="dołącz oferty z plików (lista JSON albo JSON Lines)",
     )
     parser.add_argument(
         "--max-new", type=int, default=2500, help="najwięcej nowych ofert na przebieg"
