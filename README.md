@@ -29,8 +29,8 @@ najlepiej dopasowane, z oceną i powodem przy każdej. Projekt na kurs
   wymagania ma konkretna oferta, czy warto zawęzić wyszukiwanie.
 - **Data:** `data/offers_sample_*.json` (prawdziwe oferty, opis pochodzenia
   w [data/offers_data_source.md](data/offers_data_source.md)),
-  `data/profiles/` (przykładowe profile, fikcyjne). Profile tworzone
-  w aplikacji nie trafiają do repozytorium.
+  `data/profiles/` (profile tworzone w aplikacji; poza repozytorium, bo
+  zawierają dane osobowe).
 - **Tools:** odczyt bazy ofert: `szukaj_ofert` (ranking dla profilu),
   `przeszukaj_oferty` (własne zapytanie i filtry), `pokaz_oferte`,
   `porownaj_z_profilem`, `wybierz_oferty`; ocena kandydatów: `ocen_oferty`
@@ -120,9 +120,7 @@ potrzebowała więcej kroków.
 
 Scenariusz na ok. 5 minut, po zalogowaniu:
 
-1. **Wczytaj profil przykładowy** „Jan Przykładowy” (Python/SQL, Warszawa)
-   z listy zapisanych profili (przycisk „Wczytaj”) albo utwórz nowy
-   w rozmowie, np.:
+1. **Utwórz profil w rozmowie** (lista profili jest na początku pusta), np.:
    *„Jestem Anna, mieszkam w Krakowie, szukam pracy jako junior data analyst,
    znam SQL, Excel i Power BI, angielski B2.”* Model dopyta o brakujące pola;
    na koniec kliknij „Zatwierdź profil”.
