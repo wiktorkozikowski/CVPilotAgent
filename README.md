@@ -1,12 +1,15 @@
 # CVPilotAgent
 
 Agent, który pomaga szukać pracy. Z rozmowy buduje profil kandydata,
-przegląda bazę prawdziwych ofert i pokazuje te najlepiej dopasowane, z oceną
-i powodem przy każdej. Projekt na kurs **Designing LLM/VLM Agents**.
+przegląda bazę prawdziwych ofert (justjoin.it, rocketjobs.pl) i pokazuje te
+najlepiej dopasowane, z oceną i powodem przy każdej. Projekt na kurs
+**Designing LLM/VLM Agents**.
 
 - [Project Brief](#project-brief)
 - [Jak to działa](#jak-to-działa)
+- [Jak przetestować (dla prowadzącego)](#jak-przetestować-dla-prowadzącego)
 - [Uruchomienie lokalne](#uruchomienie-lokalne)
+- [Struktura projektu](#struktura-projektu)
 - [Serwer](#serwer)
 - [Konto i hasło](#konto-i-hasło)
 - [Testy i polecenia](#testy-i-polecenia)
@@ -14,50 +17,54 @@ i powodem przy każdej. Projekt na kurs **Designing LLM/VLM Agents**.
 
 ## Project Brief
 
-- **Project title:** CVPilotAgent, agent tworzący spersonalizowane CV
-- **Intended user:** osoba szukająca pracy, np. junior analityk lub developer
-- **Problem and primary task:** użytkownik opisuje swoje umiejętności
-  w rozmowie (profil zapisuje się jako JSON). Agent wyszukuje pasujące oferty
-  pracy i pokazuje je posortowane wg dopasowania. Kolejne etapy (w planie):
-  generowanie CV dopasowanego do ofert i wysłanie go po akceptacji
-  użytkownika.
-- **Why an agent is appropriate:** wybór następnego kroku zależy od wyników
-  poprzednich, np. ile ofert znaleziono i których umiejętności brakuje.
-- **Planned data:** `data/profile.json` (profil użytkownika) i
-  `data/job_offers.json` (przykładowe oferty). Dane są fikcyjne. Prawdziwy
-  profil nie trafia do repozytorium.
-- **Tools:** do odczytu bazy ofert `szukaj_ofert` (ranking dla profilu),
+- **Project title:** CVPilotAgent, agent dopasowujący oferty pracy do profilu
+  kandydata.
+- **Intended user:** osoba szukająca pracy, np. junior analityk lub developer.
+- **Problem and primary task:** użytkownik opisuje w rozmowie swoje
+  doświadczenie i umiejętności; model zapisuje z tego profil (JSON). Agent
+  przeszukuje bazę kilkuset prawdziwych ofert i pokazuje najlepiej dopasowane,
+  posortowane wg oceny, z uzasadnieniem.
+- **Why an agent is appropriate:** następny krok zależy od wyników
+  poprzednich: których pól profilu brakuje, ile ofert znaleziono, jakie
+  wymagania ma konkretna oferta, czy warto zawęzić wyszukiwanie.
+- **Data:** `data/offers_sample_*.json` (prawdziwe oferty, opis pochodzenia
+  w [data/offers_data_source.md](data/offers_data_source.md)),
+  `data/profiles/` (przykładowe profile, fikcyjne). Profile tworzone
+  w aplikacji nie trafiają do repozytorium.
+- **Tools:** odczyt bazy ofert: `szukaj_ofert` (ranking dla profilu),
   `przeszukaj_oferty` (własne zapytanie i filtry), `pokaz_oferte`,
-  `porownaj_z_profilem` i `wybierz_oferty` (wybór agenta z powodami);
-  `ocen_oferty` (ocena 0–10 każdego z 40 kandydatów z rankingu, po 8
-  w wywołaniu; to ona decyduje, co pokazuje wyszukiwanie); `dodaj_do_listy` (odwracalny zapis)
-  i `usun_z_listy` (wymaga potwierdzenia użytkownika w aplikacji).
-  `szukaj_ofert` i `dodaj_do_listy` są też w serwerze MCP, usuwanie nie.
-  Każde narzędzie waliduje argumenty w kodzie.
-- **Status:** zrealizowane wyszukiwanie, lista wybranych, pętla z limitem
-  kroków (24) i kosztu (0,10 USD na uruchomienie), interfejs w przeglądarce
-  (`agent_project.web`) z logowaniem na jedno konto i przebiegiem agenta pod
-  wynikami. Cały projekt działa jako jedna aplikacja na serwerze, a agent
-  przegląda wektorową bazę prawdziwych ofert. Dalej: generowanie CV
-  i wysyłka, dopiero po zgodzie użytkownika.
+  `porownaj_z_profilem`, `wybierz_oferty`; ocena kandydatów: `ocen_oferty`
+  (0–10, po 8 ofert w wywołaniu); profil: `zapisz_pola_profilu`,
+  `pobierz_profil`, `zatwierdz_profil`; lista wybranych: `dodaj_do_listy`
+  (odwracalny zapis) i `usun_z_listy` (wymaga potwierdzenia użytkownika).
+  Każde narzędzie waliduje argumenty w kodzie (Pydantic). Część narzędzi jest
+  też w serwerze MCP (`agent_project.mcp_server`), bez usuwania
+  i zatwierdzania.
+- **Status:** działa budowanie profilu w rozmowie, wyszukiwanie z oceną
+  modelu, lista wybranych ofert, logowanie, indeks wektorowy z godzinną
+  aktualizacją i wdrożenie na serwer (systemd + Caddy). Poza zakresem:
+  generowanie CV i wysyłka zgłoszeń.
 - **Evidence:** `evidence/live_*.jsonl` to przebiegi z prawdziwym modelem
   (`uv run python -m agent_project.demo_runs`), `flow_trace.jsonl`
-  i `confirmation_trace.jsonl` to przebiegi z mockiem.
-- **Planned visual input:** brak na tym etapie.
+  i `confirmation_trace.jsonl` to przebiegi z mockiem, `diagram.md` pokazuje,
+  co kontroluje model, a co aplikacja.
+- **Planned visual input:** brak.
 - **Success criteria:** dla przykładowego profilu oferty są uporządkowane
-  według dopasowania umiejętności, a oferty bez wspólnych umiejętności nie
-  pojawiają się na liście. Testy przechodzą bez połączenia z modelem.
-- **Non-goals and safety boundaries:** agent nie wysyła CV ani nie
-  odpowiada na oferty bez zgody użytkownika. Nie scrapuje serwisów z ofertami
-  bez zgody ich regulaminu. Nie zapisuje danych osobowych w śladach.
+  według dopasowania, oferty innego poziomu (np. senior dla juniora) i bez
+  wspólnych umiejętności nie pojawiają się. Testy przechodzą bez połączenia
+  z modelem.
+- **Non-goals and safety boundaries:** agent nie wysyła CV ani nie odpowiada
+  na oferty. Profil zapisuje się i oferta znika z listy tylko po kliknięciu
+  użytkownika. Nowe oferty są pobierane z serwisów tylko za ich pisemną zgodą
+  (`OFFER_UPDATE_WRITTEN_CONSENT`). Ślady nie zawierają kluczy ani danych
+  kontaktowych.
 
 ## Jak to działa
 
-Cały projekt to jedna aplikacja na jednej maszynie: strona z logowaniem,
+Cały projekt to jedna aplikacja w jednym procesie: strona z logowaniem,
 pętla agenta, baza ofert z indeksem wektorowym i lokalny model do
 wektoryzacji (fastembed). Model językowy to `google/gemma-4-26b-a4b-it`
-przez OpenRouter. Użytkownik korzysta z aplikacji tylko przez przeglądarkę,
-po zalogowaniu.
+przez OpenRouter.
 
 ```
 przeglądarka ──HTTPS / tunel SSH──► agent_project.web (127.0.0.1:8000)
@@ -76,21 +83,18 @@ offer-update.timer (co godzinę) ──► offer_server.update ──► var/sto
    40 najlepszych ofert. Oferty innego poziomu niż profil odpadają już tutaj.
 2. **Ocena modelu** (`agent_project/judge.py`). Model ocenia każdego
    kandydata osobno w skali 0–10, po 8 ofert w jednym wywołaniu, na pełnych
-   wymaganiach oferty (do 1200 znaków), poziomie z ogłoszenia i wymaganych
-   latach doświadczenia. Skala jest stała: 7–8 to „stanowisko pasuje, ma
-   większość kluczowych wymagań”, 9–10 „prawie wszystkie”, 0–3 „inny zawód
-   albo brakuje większości wymagań”. Oferty, których model nie ocenił,
-   dostają drugą szansę w kolejnym wywołaniu.
+   wymaganiach oferty, poziomie z ogłoszenia i wymaganych latach
+   doświadczenia. Skala jest stała (7–8: „stanowisko pasuje, ma większość
+   kluczowych wymagań”, 9–10: „prawie wszystkie”, 0–3: „inny zawód albo
+   brakuje większości wymagań”). Oferty, których model nie ocenił, dostają
+   drugą szansę w kolejnym wywołaniu.
 
-Tabela pokazuje dokładnie tyle najlepszych ofert, ile chcesz (np. top 10),
-od najlepszej, z powodem przy każdej. Wynik ma zakres od 0 do 1 z dwoma
-miejscami po przecinku: w 80% to ocena modelu (np. 8/10 daje 0,64), w 20%
-wynik rankingu, który rozstrzyga też kolejność ofert o tej samej ocenie.
-Mały model wybierający z długiej listy ocenia głównie po tytułach; ocena
-każdej oferty osobno, w małych porcjach, jest dużo trafniejsza. Rozmowa
-o profilu dalej korzysta z narzędzi agenta (`przeszukaj_oferty`,
-`pokaz_oferte`, `porownaj_z_profilem`). Szczegóły bazy, wektoryzacji
-i aktualizacji ofert: [docs/baza-ofert.md](docs/baza-ofert.md).
+Tabela pokazuje tyle najlepszych ofert, ile chcesz (np. top 10), z wynikiem
+0–1: w 80% to ocena modelu (8/10 daje 0,64), w 20% wynik rankingu, który
+rozstrzyga też remisy. Mały model wybierający z długiej listy ocenia głównie
+po tytułach; ocena każdej oferty osobno, w małych porcjach, jest dużo
+trafniejsza. Szczegóły bazy, wektoryzacji i aktualizacji ofert:
+[docs/baza-ofert.md](docs/baza-ofert.md).
 
 **Interfejs:**
 
@@ -98,39 +102,94 @@ i aktualizacji ofert: [docs/baza-ofert.md](docs/baza-ofert.md).
   o brakujące pola. Profil zapisuje się dopiero po kliknięciu „Zatwierdź
   profil”; sam model nie może go zapisać. W rozmowie model może też
   przeglądać bazę ofert (np. „jakie są oferty z Power BI w Krakowie?”).
-- **Szukaj ofert.** Tabela pokazuje wybraną liczbę najlepszych ofert
-  z wynikiem od 0 do 1 (kolumna „Wynik”) i powodem przy każdej. Nad tabelą
-  jest liczba ocenionych kandydatów. Pod tabelą jest przebieg każdego
-  wywołania modelu i ścieżka do śladu w `traces/`.
+- **Szukaj ofert.** Tabela z wynikiem i powodem przy każdej ofercie. Pod
+  tabelą jest przebieg każdego wywołania modelu i ścieżka do śladu
+  w `traces/`.
 - **Lista wybranych.** Każdy profil ma własną listę
   (`data/shortlists/<id>.json`). Usunięcie oferty wymaga potwierdzenia
   w oknie przeglądarki.
 
-**Ograniczenia każdego uruchomienia:** najwyżej 24 kroki modelu
-(`MAX_STEPS`) i 0,10 USD (`MAX_RUN_COST_USD`, oba w `agent.py`; ocena
-kandydatów to 5–7 wywołań i ten sam limit kosztu). Kilka
-niezależnych narzędzi, o które model prosi w jednej odpowiedzi, wykonuje się
-w jednym kroku. Uwaga: 24 kroki to więcej niż limit kursu (12).
+**Limity każdego uruchomienia:** najwyżej 24 kroki modelu (`MAX_STEPS`)
+i 0,10 USD (`MAX_RUN_COST_USD`, oba w `agent.py`). Ocena kandydatów to 5–7
+wywołań i ten sam limit kosztu. Kilka niezależnych narzędzi, o które model
+prosi w jednej odpowiedzi, wykonuje się w jednym kroku. Uwaga: 24 kroki to
+więcej niż limit kursu (12) — rozmowa o profilu z przeglądaniem bazy
+potrzebowała więcej kroków.
+
+## Jak przetestować (dla prowadzącego)
+
+Scenariusz na ok. 5 minut, po zalogowaniu:
+
+1. **Wczytaj profil przykładowy** „Jan Przykładowy” (Python/SQL, Warszawa)
+   z listy zapisanych profili (przycisk „Wczytaj”) albo utwórz nowy
+   w rozmowie, np.:
+   *„Jestem Anna, mieszkam w Krakowie, szukam pracy jako junior data analyst,
+   znam SQL, Excel i Power BI, angielski B2.”* Model dopyta o brakujące pola;
+   na koniec kliknij „Zatwierdź profil”.
+2. **Kliknij „Szukaj ofert”** (np. top 10). Każda oferta ma wynik 0–1
+   i powód; przy profilu junior nie ma ofert senior. Pod tabelą rozwiń przebieg wywołań modelu.
+3. **Zapytaj w rozmowie o bazę**, np. *„Pokaż oferty z Power BI
+   w Krakowie”* albo *„Porównaj ofertę X z moim profilem”* — agent sam
+   wybiera narzędzia (`przeszukaj_oferty`, `pokaz_oferte`,
+   `porownaj_z_profilem`).
+4. **Dodaj ofertę do listy wybranych i usuń ją** — usunięcie wymaga
+   potwierdzenia w przeglądarce.
+5. Bez modelu: `uv run pytest` (150 testów, mock zamiast LLM).
 
 ## Uruchomienie lokalne
 
-Windows albo Linux:
+Wymagania: Python 3.12+, [uv](https://docs.astral.sh/uv/), klucz OpenRouter.
 
 ```bash
 uv sync --locked
-cp .env.example .env                     # wpisz MODEL_NAME i OPENROUTER_API_KEY
+cp .env.example .env                     # wpisz OPENROUTER_API_KEY
 uv run python -m offer_server.update --seed data/offers_sample_justjoin.json data/offers_sample_rocketjobs.json
-uv run python -m agent_project.auth      # konto do logowania
+uv run python -m agent_project.auth      # konto do logowania (hasło min. 10 znaków)
 uv run python -m agent_project.web
 ```
 
 Na Windows wystarczy `powershell -ExecutionPolicy Bypass -File start.ps1`:
 sam zbuduje indeks i poprosi o konto, jeśli ich brakuje. Potem otwórz
-http://127.0.0.1:8000 i zaloguj się. Pierwsza aktualizacja pobiera model do
-wektoryzacji (ok. 240 MB) do `var/models_cache/`.
+http://127.0.0.1:8000 i zaloguj się. Pierwsze budowanie indeksu pobiera model
+do wektoryzacji (ok. 240 MB) do `var/models_cache/` i trwa kilka minut.
 
 Plik `.env` zawiera klucz OpenRouter: nie commituj go i nie wpisuj klucza do
 kodu, śladów ani raportów.
+
+## Struktura projektu
+
+```
+src/agent_project/      aplikacja i agent
+  web.py                serwer strony, logowanie, wyszukiwanie, API dla interfejsu
+  agent.py              pętla agenta, narzędzia bazy ofert, prompty, limity
+  judge.py              ocena kandydatów przez model (0–10, po 8 ofert)
+  profile_tools.py      budowanie profilu w rozmowie (szkic, walidacja, zatwierdzenie)
+  offer_db.py           dostęp agenta do indeksu ofert (wyszukiwanie, filtry, szczegóły)
+  models.py             modele danych (Pydantic) i wczytywanie JSON
+  auth.py               jedno konto, scrypt, sesje, blokada po złych hasłach
+  llm.py, tracing.py    klient OpenRouter, mock do testów, zapis śladów
+  matching.py           prosty ranking dla danych testowych (job_offers.json)
+  shortlist.py, profiles.py   lista wybranych ofert i pliki profili
+  mcp_server.py         te same narzędzia przez MCP
+  demo_runs.py          przebiegi z prawdziwym modelem do evidence/
+  fetch_offers.py       pobranie próbek ofert (tak powstały data/offers_sample_*)
+  static/               strona (index.html) i logowanie (login.html)
+src/offer_server/       baza ofert
+  update.py             godzinna aktualizacja: pobranie, czyszczenie, indeks
+  scrape.py             czytanie sitemap i stron ofert
+  documents.py          czyszczenie ofert i dzielenie na fragmenty
+  embedder.py, index.py wektoryzacja (fastembed) i indeks wektorowy (numpy)
+  ranking.py            ranking ofert dla profilu (treść, tytuł, umiejętności, poziom)
+  holder.py             podmiana indeksu w działającej aplikacji
+tests/                  testy (pytest), bez sieci i bez modelu
+deploy/                 usługi systemd, timer aktualizacji, Caddy
+docs/baza-ofert.md      szczegóły bazy, wyszukiwania i aktualizacji
+evidence/               ślady przebiegów do oddania
+data/                   próbki ofert, profile przykładowe, dane testowe
+```
+
+Poza Gitem: `var/` (baza, indeks, model, konto), `traces/` (ślady
+uruchomień), `.env`.
 
 ## Serwer
 
@@ -152,31 +211,26 @@ sudo systemctl enable --now cvpilot offer-update.timer
 journalctl -u cvpilot -f                   # logi aplikacji
 ```
 
-Stary serwer ofert (`offer-server.service`, port 8100) jest już
-niepotrzebny: `sudo systemctl disable --now offer-server`.
-
 ### Połączenie
 
-Aplikacja słucha tylko na `127.0.0.1:8000`, więc adres
-`http://ADRES_SERWERA:8000` nie działa. Portu 8000 nie otwiera się w zaporze:
-bez szyfrowania hasło szłoby przez sieć jawnie. Są dwa sposoby, żeby się
-połączyć.
+Aplikacja słucha tylko na `127.0.0.1:8000`; portu 8000 nie otwiera się
+w zaporze, bo bez szyfrowania hasło szłoby przez sieć jawnie.
 
-**Tunel SSH (bez domeny).** Na swoim komputerze otwórz tunel i zostaw okno
-otwarte:
+**Tunel SSH (bez domeny).** Na swoim komputerze:
 
 ```bash
 ssh -L 8000:127.0.0.1:8000 ubuntu@ADRES_SERWERA
 ```
 
-Potem wejdź w przeglądarce na http://127.0.0.1:8000. Tunel trzeba otworzyć
-ponownie po zamknięciu okna, zerwaniu połączenia albo restarcie serwera;
-restart samej aplikacji go nie przerywa.
+i w przeglądarce http://127.0.0.1:8000. Tunel działa, dopóki okno jest
+otwarte.
 
 **Domena z HTTPS.** Caddy wystawia aplikację do internetu i sam zdobywa
 certyfikat. Skopiuj `deploy/Caddyfile.example` do `/etc/caddy/Caddyfile`,
-wpisz swoją domenę (jej rekord DNS musi wskazywać na serwer), otwórz porty 80
-i 443 i uruchom `sudo systemctl reload caddy`.
+wpisz swoją domenę (rekord DNS musi wskazywać na serwer), otwórz porty 80
+i 443 i uruchom `sudo systemctl reload caddy`. Bez własnej domeny można
+użyć adresu `ADRES-IP.sslip.io` (np. `203-0-113-5.sslip.io`), który zawsze
+wskazuje na podany adres IP.
 
 ### Aktualizacja
 
@@ -186,32 +240,24 @@ git log --oneline -1 && systemctl status cvpilot   # wersja i stan aplikacji
 ```
 
 - `git pull` pobiera tylko gałąź, na której jest serwer
-  (`git branch --show-current`). Nowa gałąź na GitHubie wymaga
-  `git checkout <gałąź>` albo scalenia jej z tą śledzoną.
-- `uv sync` doinstalowuje zależności zgodnie z `uv.lock` (`--no-dev` pomija
-  narzędzia programistyczne).
-- Zmienione na serwerze pliki danych (np. `data/profiles/`) zostają. Jeśli
-  `git pull` zgłosi, że nadpisałby zmiany: `git stash`, `git pull`,
-  `git stash pop`.
+  (`git branch --show-current`).
+- Profile i listy wybranych utworzone na serwerze są poza Gitem i zostają.
 - Restart kończy sesje, więc po nim trzeba się zalogować ponownie.
 
 ## Konto i hasło
 
 Konto jest jedno i nie da się zarejestrować przez stronę. Zakłada się je na
-maszynie z aplikacją; ta sama komenda ustawia nowe hasło, gdy zapomnisz
-starego (hasła nie da się odczytać):
+maszynie z aplikacją; ta sama komenda ustawia nowe hasło:
 
 ```bash
 uv run python -m agent_project.auth      # lokalnie
 cd ~/server/CVpilot && .venv/bin/python -m agent_project.auth && sudo systemctl restart cvpilot   # na serwerze
 ```
 
-Komenda pyta o login i hasło (min. 10 znaków). W `var/account.json`
-zapisuje się tylko skrót hasła (scrypt). Sesja trwa 12 h i kończy się przy
-restarcie aplikacji. Po 5 złych hasłach z rzędu logowanie jest zablokowane na
-15 minut; restart aplikacji zdejmuje blokadę. Ciasteczko sesji ma
-`HttpOnly`, `SameSite=Strict` i `Secure`, a zapytania z innych stron są
-odrzucane.
+W `var/account.json` zapisuje się tylko skrót hasła (scrypt). Sesja trwa
+12 h i kończy się przy restarcie aplikacji. Po 5 złych hasłach z rzędu
+logowanie jest zablokowane na 15 minut. Ciasteczko sesji ma `HttpOnly`,
+`SameSite=Strict` i `Secure`, a zapytania z innych stron są odrzucane.
 
 ## Testy i polecenia
 
@@ -219,22 +265,14 @@ odrzucane.
 uv run pytest
 uv run ruff check .
 uv run python -m agent_project.demo_runs   # przebiegi z prawdziwym modelem do evidence/
+uv run python -m agent_project.mcp_server  # serwer MCP z narzędziami agenta
 ```
 
 Testy nie łączą się z modelem i nie pobierają modelu do wektoryzacji: indeks
 budują z `HashingEmbedder`, a aplikację uruchamiają bez logowania
-(`auth=None`), czego `main()` nie dopuszcza. Plik `data/job_offers.json`
-(24 fikcyjne oferty) służy już tylko testom i serwerowi MCP bez indeksu.
-
-Najważniejsze pliki:
-
-- `src/agent_project/agent.py`: pętla agenta, narzędzia, prompty i limity;
-- `src/agent_project/web.py`: serwer strony, logowanie, wyszukiwanie;
-- `src/agent_project/offer_db.py`: dostęp agenta do bazy ofert;
-- `src/agent_project/llm.py`: klient OpenRouter i klient testowy (mock);
-- `src/offer_server/`: pobieranie ofert, indeks wektorowy i ranking;
-- `deploy/`: usługi systemd i konfiguracja Caddy;
-- `traces/`: ślady uruchomień (poza Gitem), `evidence/`: ślady do oddania.
+(`auth=None`), czego `main()` nie dopuszcza. Pliki `data/job_offers.json`
+(24 fikcyjne oferty) i `data/profile.json` służą testom, przebiegom
+demonstracyjnym i serwerowi MCP bez indeksu.
 
 ## Zasady kursu
 

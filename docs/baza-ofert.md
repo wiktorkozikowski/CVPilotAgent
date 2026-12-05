@@ -62,8 +62,7 @@ uv run python -m offer_server.update --seed data/offers_sample_justjoin.json dat
 
 Indeks pomija oferty po terminie ważności i duplikaty, ujednolica nazwy miast,
 wycina z opisu sekcje wymagań i obowiązków, a potem wektoryzuje tytuł
-i fragmenty wymagań. (`offer_server.build_index` robi to samo jednorazowo
-z dowolnych plików, bez bazy w `var/store/`.)
+i fragmenty wymagań.
 
 ## Aktualizacja co godzinę
 
@@ -86,7 +85,7 @@ co godzinę timer systemd (`deploy/offer-update.timer`). Przebieg:
 Bez zgody punkt 2 jest pomijany: przebieg tylko usuwa wygasłe oferty. Próbki
 w `data/` są z 7 listopada, więc bez pobierania baza z czasem się wyczerpie.
 
-Oferty pobrane wcześniej skryptem `fetch_all.py` wczytuje się tak:
+Oferty z innych plików (lista JSON albo JSON Lines) wczytuje się tak:
 
 - **Pusta baza:** usługa `offer-update` ma `--seed .../data`, więc pierwszy
   przebieg sam wczyta wszystkie pliki z ofertami z folderu `data/`.
@@ -94,12 +93,12 @@ Oferty pobrane wcześniej skryptem `fetch_all.py` wczytuje się tak:
 
   ```bash
   cd ~/server/CVpilot
-  .venv/bin/python -m offer_server.update --import <folder z plikami z fetch_all.py>
+  .venv/bin/python -m offer_server.update --import <folder z plikami ofert>
   ```
 
 `--seed` i `--import` przyjmują pliki albo foldery (wtedy wszystkie `*.json`
 i `*.jsonl` w środku). Format rozpoznają po treści. Uszkodzone linie są
-pomijane i liczone, a pliki bez ofert (np. `options.json`, profile) pomijane
+pomijane i liczone, a pliki bez ofert (np. profile) pomijane
 w całości.
 
 Dwa przebiegi nigdy nie piszą naraz (plik `var/store/update.lock`; blokada starsza

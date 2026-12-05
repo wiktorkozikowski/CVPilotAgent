@@ -1,8 +1,8 @@
 """Reading offers from job boards: the active-jobs sitemap and single offer pages.
 
-The same rules as src/agent_project/fetch_offers.py (kept as a copy so the
-server does not depend on the agent package): only the sitemap and offer pages,
-which robots.txt allows; never /api/; one request at a time with a pause.
+Used by the hourly update (offer_server.update) and by the sample downloader
+(agent_project.fetch_offers). Only the sitemap and offer pages, which robots.txt
+allows, are requested; never /api/; one request at a time with a pause.
 """
 
 import json

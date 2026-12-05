@@ -1,7 +1,7 @@
 [project]
-name = "llm-vlm-agents-course"
+name = "cvpilot-agent"
 version = "0.1.0"
-description = "Minimal starter for an individual LLM/VLM agent project"
+description = "CVPilotAgent: an LLM agent that builds a candidate profile in conversation and finds matching job offers"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 dependencies = [

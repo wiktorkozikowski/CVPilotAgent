@@ -350,7 +350,7 @@ def test_app_keeps_old_index_when_new_one_has_another_model(tmp_path, monkeypatc
     assert len(holder.get().offers) == 1
 
 
-def test_fetch_all_output_with_nulls_and_a_broken_line_is_imported(tmp_path) -> None:
+def test_jsonl_offers_with_nulls_and_a_broken_line_is_imported(tmp_path) -> None:
     from offer_server.documents import load_raw_offers
 
     good = {
@@ -427,7 +427,7 @@ def test_a_folder_of_renamed_files_is_loaded(tmp_path) -> None:
         "title": "Tester",
         "company": "Firma",
     }
-    # JSON Lines content under a .json name, as after renaming a fetch_all file.
+    # JSON Lines content under a .json name, as after renaming a .jsonl file.
     (folder / "justjoin.json").write_text(
         json.dumps(line) + "\n" + json.dumps({**line, "id": "b", "url": "u2"}) + "\n",
         encoding="utf-8",

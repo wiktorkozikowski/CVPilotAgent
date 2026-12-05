@@ -1,4 +1,4 @@
-"""Student agent project."""
+"""CVPilotAgent: the web app, the agent loop and its tools."""
 
 from agent_project.llm import MockClient, ModelClient, OpenRouterClient, image_part
 from agent_project.tracing import append_trace

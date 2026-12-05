@@ -20,3 +20,7 @@ data/offers_seen.json
 agent_project/data/
 # Offer store, vector index and embedding model (offer_server.update)
 var/
+# Profiles created in the app hold personal data; only the examples are in git.
+data/profiles/*
+!data/profiles/jan-kowalski.json
+!data/profiles/jan-przykladowy.json
