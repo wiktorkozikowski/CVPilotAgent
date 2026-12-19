@@ -1,64 +1,39 @@
-# Co model może zażądać, a co kontroluje aplikacja
+# Trust boundaries
 
-```mermaid
-flowchart LR
-    subgraph MODEL["Model (LLM)"]
-        M1["Prośba: szukaj_ofert(limit)"]
-        M2["Prośba: dodaj_do_listy(offer_id)"]
-        M3["Prośba: usun_z_listy(offer_id)"]
-        M4["Odpowiedź tekstowa dla użytkownika"]
-    end
+~~~mermaid
+flowchart TD
+  U["User and untrusted CV or query"] --> A["Python web API / session and origin checks"]
+  A --> P["Pillow or separate PDFium process / 4 MiB / up to 3 pages"]
+  P --> V["External vision model"]
+  V --> C["One propose_profile_update / Pydantic and field allowlist"]
+  C --> D["Docker merge / no network / read-only / 64 MiB / 12 s timeout"]
+  D --> R["Review conflicts and select skills"]
+  R --> T["Session-bound draft"]
+  T --> H["User confirms profile"]
+  H --> S[("Saved profiles")]
+  S --> G["LangGraph / up to two retrievals"]
+  A --> G
+  I[("Untrusted indexed ads")] --> G
+  G --> B["Up to 40 offers / batches of 8"]
+  B --> L["OpenRouter / rate_offers"]
+  L --> K["Python validates route and batch IDs"]
+  K -->|search_again| G
+  K -->|answer| O["Up to 30 verified matches"]
+  K -->|ask_user or missing_evidence| U
+  A --> X["Chat model / Python tool dispatcher"]
+  X --> F["search_offers, browse_offers, show_offer, compare_with_profile, choose_offers"]
+  F --> I
+  X --> E["get_profile, save_profile_fields, add_profile_items and typed entries"]
+  E --> T
+  X --> W["add_to_shortlist / check ID and duplicate"]
+  X --> Y["remove_from_shortlist / explicit approval"]
+  W --> Q[("Shortlists")]
+  Y --> Q
+  Z["12 model requests per run including retries / USD 0.10 usage check"] -.-> X
+  Z -.-> L
+~~~
 
-    subgraph APP["Aplikacja w Pythonie (kontrola)"]
-        C1["Walidacja limit: 1-10"]
-        C2["Walidacja offer_id: niepusty tekst"]
-        C3["Sprawdzenie, czy oferta istnieje"]
-        C4["Sprawdzenie duplikatu na liście"]
-        C5["Potwierdzenie użytkownika (callback)"]
-        D1[("profile.json, job_offers.json\n(tylko odczyt)")]
-        D2[("shortlist.json\n(zapis)")]
-    end
-
-    M1 --> C1 --> D1
-    M2 --> C2 --> C3 --> C4 --> D2
-    M3 --> C2 --> C5 --> D2
-    D1 -- "wynik: status ok + oferty" --> M4
-    D2 -- "wynik: added / already_exists / not_found / removed / confirmation_required" --> M4
-```
-
-## Czego model nie kontroluje
-
-- Potwierdzenia usunięcia: argument `confirmed` podany przez model jest ignorowany. Potwierdzenie pochodzi tylko z callbacku aplikacji (`confirm`).
-- Ścieżek do plików i danych: model podaje tylko `limit` i `offer_id`.
-- Wag dopasowania: są stałe w `matching.py`.
-- Zewnętrzny klient MCP dostaje tylko `szukaj_ofert`, `dodaj_do_listy`, `pobierz_profil` i `zapisz_pola_profilu`, bez usuwania i bez zatwierdzania profilu.
-
-## Budowanie profilu w rozmowie
-
-```mermaid
-flowchart LR
-    subgraph MODEL2["Model (LLM)"]
-        P1["Prośba: zapisz_pola_profilu(name, location, ...)"]
-        P2["Prośba: pobierz_profil()"]
-        P3["Prośba: zatwierdz_profil()"]
-        P4["Pytanie do użytkownika albo podsumowanie"]
-    end
-
-    subgraph APP2["Aplikacja w Pythonie (kontrola)"]
-        Q1["Walidacja pól: ProfileDraft (typy, długości, nieznane pola)"]
-        Q2["Brak zapisu, jeśli którekolwiek pole jest błędne"]
-        Q3["Lista brakujących pól z kodu, nie z tekstu modelu"]
-        Q4["Zapis tylko przy kompletnym profilu"]
-        Q5["Potwierdzenie użytkownika (callback confirm)"]
-        DR[("profile_draft.json\n(robocze, zapis)")]
-        PR[("profiles/<id>.json\n(zapis końcowy)")]
-    end
-
-    P1 --> Q1 --> Q2 --> DR
-    P2 --> Q3
-    P3 --> Q4 --> Q5 --> PR
-    DR -- "validation_error / ok + missing_fields" --> P4
-    PR -- "saved / incomplete / confirmation_required" --> P4
-```
-
-- Model nie zatwierdza profilu argumentami. Zapis wymaga `confirm()` z aplikacji, a argument `confirmed` od modelu jest ignorowany.
+The model proposes actions. Python owns writes and resolves citations.
+Docker isolates the merge worker only. Uploaded documents are decoded before
+the merge. The optional MCP server exposes search, shortlist addition and
+profile draft operations. Keep its process and Docker access private.
