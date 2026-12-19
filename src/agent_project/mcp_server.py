@@ -41,16 +41,16 @@ def offer_db() -> OfferDB | None:
 server = MCPServer(
     "cv-pilot",
     instructions=(
-        "Wyszukiwanie ofert pracy, lista wybranych i budowanie profilu w rozmowie."
+        "Job offer search, a shortlist and building a profile in a conversation."
     ),
 )
 
 
-@server.tool()
-def szukaj_ofert(limit: int = 10) -> list[dict]:
-    """Znajduje oferty pasujące do profilu użytkownika, od najlepiej dopasowanych.
+@server.tool(name="search_offers")
+def search_offers_tool(limit: int = 10) -> list[dict]:
+    """Finds offers that fit the user's profile, best first.
 
-    limit: od 1 do 30.
+    limit: 1 to 30.
     """
     profile = load_profile(PROFILE_PATH)
     db = offer_db()
@@ -62,11 +62,11 @@ def szukaj_ofert(limit: int = 10) -> list[dict]:
     return [match.model_dump(mode="json") for match in matches]
 
 
-@server.tool()
-def dodaj_do_listy(offer_id: str) -> dict:
-    """Dodaje ofertę do listy wybranych.
+@server.tool(name="add_to_shortlist")
+def add_to_shortlist_tool(offer_id: str) -> dict:
+    """Adds an offer to the shortlist.
 
-    Zwraca status: added, already_exists albo not_found.
+    Returns status: added, already_exists or not_found.
     """
     offers = load_offers(OFFERS_PATH) + load_seen_offers(SEEN_OFFERS_PATH)
     db = offer_db()
@@ -79,13 +79,13 @@ def dodaj_do_listy(offer_id: str) -> dict:
 
 
 @server.tool()
-def pobierz_profil() -> dict:
-    """Zwraca profil zbierany w rozmowie i listę brakujących pól (missing_fields)."""
+def get_profile() -> dict:
+    """Returns the profile collected in the conversation and the missing fields."""
     return get_draft(DRAFT_PATH)
 
 
 @server.tool()
-def zapisz_pola_profilu(
+def save_profile_fields(
     name: str | None = None,
     location: str | None = None,
     target_roles: list[str] | None = None,
@@ -93,10 +93,10 @@ def zapisz_pola_profilu(
     languages: list[str] | None = None,
     seniority: list[str] | None = None,
 ) -> dict:
-    """Zapisuje pola podane przez użytkownika. Zwraca status: ok albo validation_error.
+    """Saves fields the user gave. Returns status: ok or validation_error.
 
-    Zapisuje tylko roboczy profil. Zatwierdzenie i zapis profilu wymagają zgody
-    użytkownika w aplikacji, więc nie są dostępne przez MCP.
+    Saves only the draft profile. Confirming and saving the profile needs the
+    user's consent in the app, so it is not available over MCP.
     """
     fields = {
         key: value

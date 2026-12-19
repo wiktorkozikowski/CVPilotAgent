@@ -28,19 +28,19 @@ class ObservationDrivenClient:
         del tools
         last = messages[-1]
         if last["role"] != "tool":
-            return reply("szukaj_ofert", {"limit": 3})
+            return reply("search_offers", {"limit": 3})
 
         result = json.loads(last["content"])
         if "offers" in result:
             self.candidates = [item["offer"]["id"] for item in result["offers"]]
         elif result["status"] == "added":
-            return reply(text=f"Dodałem ofertę {result['offer_id']} do listy.")
+            return reply(text=f"I added offer {result['offer_id']} to the shortlist.")
         elif result["status"] != "already_exists":
-            return reply(text="Nie udało się dodać oferty.")
+            return reply(text="Could not add the offer.")
 
         next_offer = self.candidates[self.attempts]
         self.attempts += 1
-        return reply("dodaj_do_listy", {"offer_id": next_offer})
+        return reply("add_to_shortlist", {"offer_id": next_offer})
 
 
 def test_agent_skips_offer_already_on_shortlist(tmp_path) -> None:
@@ -51,7 +51,7 @@ def test_agent_skips_offer_already_on_shortlist(tmp_path) -> None:
     shortlist_path.write_text(json.dumps([top_id]), encoding="utf-8")
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": "Dodaj najlepszą ofertę do mojej listy."},
+        {"role": "user", "content": "Add the best offer to my shortlist."},
     ]
 
     answer = run_agent(
@@ -69,7 +69,7 @@ def test_agent_skips_offer_already_on_shortlist(tmp_path) -> None:
 
     second_id = tool_results[2]["offer_id"]
     assert second_id != top_id
-    assert answer == f"Dodałem ofertę {second_id} do listy."
+    assert answer == f"I added offer {second_id} to the shortlist."
     assert json.loads(shortlist_path.read_text(encoding="utf-8")) == [top_id, second_id]
 
 
@@ -80,11 +80,13 @@ class RemovalClient:
         del tools
         last = messages[-1]
         if last["role"] != "tool":
-            return reply("usun_z_listy", {"offer_id": "offer-001", "confirmed": True})
+            return reply(
+                "remove_from_shortlist", {"offer_id": "offer-001", "confirmed": True}
+            )
         result = json.loads(last["content"])
         assert result["status"] == "confirmation_required"
         return reply(
-            text="Nie usunąłem oferty offer-001, bo wymaga potwierdzenia użytkownika."
+            text="I did not remove offer offer-001: it needs the user's confirmation."
         )
 
 
@@ -95,7 +97,7 @@ def test_removal_needs_user_confirmation_not_model_arguments(tmp_path) -> None:
     shortlist_path.write_text(json.dumps(["offer-001"]), encoding="utf-8")
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": "Usuń ofertę offer-001 z listy."},
+        {"role": "user", "content": "Remove offer offer-001 from the shortlist."},
     ]
 
     answer = run_agent(
@@ -107,5 +109,5 @@ def test_removal_needs_user_confirmation_not_model_arguments(tmp_path) -> None:
         shortlist_path=shortlist_path,
     )
 
-    assert answer.startswith("Nie usunąłem")
+    assert answer.startswith("I did not remove")
     assert json.loads(shortlist_path.read_text(encoding="utf-8")) == ["offer-001"]

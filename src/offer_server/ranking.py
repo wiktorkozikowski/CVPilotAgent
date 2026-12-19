@@ -54,7 +54,7 @@ EXPERIENCE_WORDS = re.compile(r"experien|doswiadcz|stazu pracy")
 EXPERIENCE_CONTEXT_CHARS = 80
 MAX_PLAUSIBLE_YEARS = 15
 # How level_conflicts starts its reasons; such offers are left out.
-LEVEL_CONFLICT_PREFIXES = ("poziom:", "wymaga ")
+LEVEL_CONFLICT_PREFIXES = ("level:", "requires ")
 # The most years an offer may ask for at each level the user names.
 LEVEL_MAX_YEARS = {"intern": 0, "junior": 2, "mid": 5, "senior": 99, "lead": 99}
 
@@ -223,32 +223,32 @@ def level_conflicts(profile: SearchProfile, offer: OfferDoc) -> list[str]:
     found = []
     levels = doc_levels(offer)
     if profile.seniority and levels and not set(levels) & set(profile.seniority):
-        found.append(f"poziom: {', '.join(levels)}")
+        found.append(f"level: {', '.join(levels)}")
     years = required_years(offer)
     allowed = allowed_years(profile)
     if years is not None and allowed is not None and years > allowed:
-        found.append(f"wymaga {years}+ lat doświadczenia")
+        found.append(f"requires {years}+ years of experience")
     return found
 
 
 def conflicts(profile: SearchProfile, offer: OfferDoc) -> list[str]:
-    """Reasons, in Polish, why the offer goes against what the user asked for."""
+    """Reasons why the offer goes against what the user asked for."""
     found = level_conflicts(profile, offer)
     modes = profile.work_modes
     if modes == ["remote"] and not offer.remote:
-        found.append("praca stacjonarna")
+        found.append("office work")
     if modes and "remote" not in modes and offer.remote and not offer.location:
-        found.append("tylko praca zdalna")
+        found.append("remote work only")
     if (
         profile.employment_types
         and offer.employment_type
         and not set(profile.employment_types) & set(offer.employment_type)
     ):
-        found.append(f"forma zatrudnienia: {', '.join(offer.employment_type)}")
+        found.append(f"employment type: {', '.join(offer.employment_type)}")
     if _pay_too_low(profile, offer):
         found.append(
-            f"wynagrodzenie do {offer.salary_max:g} {offer.salary_currency}"
-            f"/{offer.salary_unit}, poniżej oczekiwań"
+            f"pay up to {offer.salary_max:g} {offer.salary_currency}"
+            f"/{offer.salary_unit}, below expectations"
         )
     return found
 
@@ -266,10 +266,10 @@ def search(
     query: str | None = None,
 ) -> list[Candidate]:
     if not 1 <= limit <= MAX_LIMIT:
-        raise ValueError(f"limit musi być od 1 do {MAX_LIMIT}")
+        raise ValueError(f"limit must be from 1 to {MAX_LIMIT}")
     text = profile_text(profile, query)
     if not text.strip():
-        raise ValueError("Profil nie ma stanowisk ani umiejętności do wyszukania.")
+        raise ValueError("The profile has no roles or skills to search for.")
     vector: np.ndarray = embedder.embed([text])[0]
     similarities = index.offer_scores(vector)
     # The closest offers by meaning, plus every offer whose title names a target

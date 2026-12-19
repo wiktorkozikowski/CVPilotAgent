@@ -14,9 +14,9 @@ Settings in the environment (.env):
 """
 
 import json
+import os
 import secrets
 import subprocess
-import os
 import sys
 import threading
 from collections.abc import Callable
@@ -38,7 +38,6 @@ from agent_project.agent import (
 )
 from agent_project.auth import COOKIE_NAME, Account, Auth, LockedOut, account_path
 from agent_project.cv_import import preview, select_changes
-from agent_project.judge import best_fits, rate_offers, summary
 from agent_project.llm import ModelClient, OpenRouterClient
 from agent_project.matching import search_offers
 from agent_project.models import Offer, OfferMatch, Profile, load_offers
@@ -65,6 +64,7 @@ from agent_project.shortlist import (
     remember_offers,
     remove_from_shortlist,
 )
+from agent_project.workflow import search_graph
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
@@ -76,7 +76,7 @@ MAX_SEARCH_LIMIT = 30
 # Candidates the ranking picks; the model rates each one (agent_project.judge).
 CANDIDATE_POOL = 40
 # The chat may browse the database too, but not pick (that is the search button).
-CHAT_DB_TOOLS = [t for t in DB_TOOLS if t["function"]["name"] != "wybierz_oferty"]
+CHAT_DB_TOOLS = [t for t in DB_TOOLS if t["function"]["name"] != "choose_offers"]
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -85,13 +85,13 @@ SECURITY_HEADERS = {
 }
 PUBLIC_PATHS = {"/login", "/api/login"}
 SAVED_MESSAGE = (
-    "Zapisałem profil. Mogę teraz wyszukać pasujące oferty: napisz, ile ofert "
-    "mam znaleźć (od 1 do {limit}), albo kliknij „Szukaj ofert”."
+    "I saved the profile. I can now search for matching offers: write how many "
+    "offers to find (1 to {limit}), or click 'Search offers'."
 )
 LOADED_MESSAGE = (
-    "Wczytałem profil: {name}. Możesz go zmienić w rozmowie (zmiany zapiszesz "
-    "przyciskiem „Zapisz zmiany w profilu”) albo wyszukać oferty: napisz, ile "
-    "ofert mam znaleźć (od 1 do {limit}), albo kliknij „Szukaj ofert”."
+    "I loaded the profile: {name}. You can change it in the conversation (save "
+    "the changes with 'Save profile changes') or search for offers: write how "
+    "many offers to find (1 to {limit}), or click 'Search offers'."
 )
 
 
@@ -165,10 +165,10 @@ def _parse_limit(value: Any) -> int:
         return SEARCH_LIMIT
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(
-            f"Liczba ofert musi być liczbą całkowitą od 1 do {MAX_SEARCH_LIMIT}."
+            f"The number of offers must be an integer from 1 to {MAX_SEARCH_LIMIT}."
         )
     if not 1 <= value <= MAX_SEARCH_LIMIT:
-        raise ValueError(f"Liczba ofert musi być od 1 do {MAX_SEARCH_LIMIT}.")
+        raise ValueError(f"The number of offers must be from 1 to {MAX_SEARCH_LIMIT}.")
     return value
 
 
@@ -222,7 +222,7 @@ def _trace_steps(trace_path: Path) -> list[dict[str, Any]]:
         if record["event"] == "model_decision":
             steps.append(
                 {
-                    "kind": "decyzja",
+                    "kind": "decision",
                     "step": payload["step"],
                     "provider": payload.get("provider"),
                     "text": payload.get("text"),
@@ -238,7 +238,7 @@ def _trace_steps(trace_path: Path) -> list[dict[str, Any]]:
         elif record["event"] == "tool_result":
             steps.append(
                 {
-                    "kind": "wynik",
+                    "kind": "result",
                     "step": payload["step"],
                     "tool": payload["tool"],
                     "result": payload["result"],
@@ -335,7 +335,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
         def _login(self, data: dict[str, Any]) -> None:
             username, password = data.get("username"), data.get("password")
             if not isinstance(username, str) or not isinstance(password, str):
-                self._send_json(400, {"error": "Podaj login i hasło."})
+                self._send_json(400, {"error": "Enter the username and password."})
                 return
             if config.auth is None:
                 self._send_json(200, {"status": "ok"})
@@ -346,7 +346,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 self._send_json(429, {"error": str(error)})
                 return
             if token is None:
-                self._send_json(401, {"error": "Zły login albo hasło."})
+                self._send_json(401, {"error": "Wrong username or password."})
                 return
             cookie = self._cookie(token, config.auth.session_seconds)
             self._send_json(200, {"status": "ok"}, {"Set-Cookie": cookie})
@@ -362,11 +362,11 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             length = int(self.headers.get("Content-Length") or 0)
             limit = 6 * 1024**2 if self.path == "/api/cv/preview" else MAX_BODY_BYTES
             if not 0 <= length <= limit:
-                raise ValueError("Za duże żądanie.")
+                raise ValueError("The request is too large.")
             raw = self.rfile.read(length) if length else b"{}"
             data = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(data, dict):
-                raise ValueError("Oczekiwano obiektu JSON.")
+                raise ValueError("A JSON object was expected.")
             return data
 
         def do_GET(self) -> None:  # noqa: N802
@@ -378,7 +378,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 return
             if not self._logged_in():
                 if self.path.startswith("/api/"):
-                    self._send_json(401, {"error": "Zaloguj się."})
+                    self._send_json(401, {"error": "Log in."})
                 else:
                     self._redirect("/login")
                 return
@@ -418,7 +418,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                     },
                 )
                 return
-            self._send_json(404, {"error": "Nie znaleziono."})
+            self._send_json(404, {"error": "Not found."})
 
         def do_POST(self) -> None:  # noqa: N802
             # A plain HTML form from another site cannot send JSON, and the
@@ -427,15 +427,15 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             if not content_type.startswith("application/json") or (
                 not self._same_origin()
             ):
-                self._send_json(403, {"error": "Niedozwolone żądanie."})
+                self._send_json(403, {"error": "Request not allowed."})
                 return
             if self.path not in PUBLIC_PATHS and not self._logged_in():
-                self._send_json(401, {"error": "Zaloguj się."})
+                self._send_json(401, {"error": "Log in."})
                 return
             try:
                 data = self._read_json()
             except (ValueError, json.JSONDecodeError):
-                self._send_json(400, {"error": "Nieprawidłowe dane JSON."})
+                self._send_json(400, {"error": "Invalid JSON data."})
                 return
 
             if self.path == "/api/login":
@@ -463,7 +463,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             elif self.path in ("/api/shortlist/add", "/api/shortlist/remove"):
                 self._shortlist_change(self.path, data)
             else:
-                self._send_json(404, {"error": "Nie znaleziono."})
+                self._send_json(404, {"error": "Not found."})
 
         def _cv(self, data):
             with config.chat_lock:
@@ -507,21 +507,22 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                     config.cv_pending = (token, state, result["changes"])
                 result["token"] = token
                 result["new_skills"] = [
-                    s for s in result["changes"].get("skills", [])
+                    s
+                    for s in result["changes"].get("skills", [])
                     if s not in (draft.get("skills") or [])
                 ]
             self._send_json(200, result)
 
         def _profile_edit(self, data: dict[str, Any]) -> None:
             # The page's own edit forms: change the draft directly, no model involved.
-            # The saved profile changes only after "Zatwierdź" / "Zapisz zmiany".
+            # The saved profile changes only after "Confirm" / "Save changes".
             action = data.get("action")
             section = data.get("section")
             with config.chat_lock:
                 if action == "fields":
                     fields = data.get("fields")
                     if not isinstance(fields, dict):
-                        result = {"status": "validation_error", "message": "Brak pól."}
+                        result = {"status": "validation_error", "message": "No fields."}
                     else:
                         result = update_draft(fields, config.draft_path)
                 elif action == "add_items":
@@ -537,14 +538,14 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 else:
                     result = {
                         "status": "validation_error",
-                        "message": "Nieznana operacja.",
+                        "message": "Unknown operation.",
                     }
             if result["status"] == "ok":
                 self._send_json(200, result)
             elif result["status"] == "not_found":
-                self._send_json(404, {"error": "Nie ma takiej pozycji."})
+                self._send_json(404, {"error": "No such item."})
             else:
-                self._send_json(400, {"error": result.get("message", "Błąd.")})
+                self._send_json(400, {"error": result.get("message", "Error.")})
 
         def _profile_remove(self, data: dict[str, Any]) -> None:
             # The page's ✕ button: removes one item from the draft, no model involved.
@@ -555,19 +556,19 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             if result["status"] == "removed":
                 self._send_json(200, result)
             elif result["status"] == "not_found":
-                self._send_json(404, {"error": "Nie ma takiej pozycji."})
+                self._send_json(404, {"error": "No such item."})
             else:
-                self._send_json(400, {"error": result.get("message", "Błąd.")})
+                self._send_json(400, {"error": result.get("message", "Error.")})
 
         def _chat_message(self, data: dict[str, Any]) -> None:
             text = data.get("message")
             if not isinstance(text, str) or not text.strip():
-                self._send_json(400, {"error": "Napisz wiadomość."})
+                self._send_json(400, {"error": "Write a message."})
                 return
             if len(text) > MAX_CHAT_CHARS:
                 self._send_json(
                     400,
-                    {"error": f"Wiadomość może mieć najwyżej {MAX_CHAT_CHARS} znaków."},
+                    {"error": f"A message may have at most {MAX_CHAT_CHARS} chars."},
                 )
                 return
             text = text.strip()
@@ -583,7 +584,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                     return {
                         "status": "no_profile",
                         "message": (
-                            "Profil nie jest zapisany: kliknij „Zatwierdź profil”."
+                            "The profile is not saved: click 'Confirm profile'."
                         ),
                     }
                 try:
@@ -595,7 +596,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 except KeyError:
                     return {
                         "status": "no_profile",
-                        "message": "Nie ma zapisanego profilu.",
+                        "message": "There is no saved profile.",
                     }
                 found["search"] = {
                     "profile_id": profile_id,
@@ -616,7 +617,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
 
             def chat_browse(call: dict) -> str:
                 # The database tools of the search agent, run for the chat's
-                # saved profile (porownaj_z_profilem needs one).
+                # saved profile (compare_with_profile needs one).
                 profile = None
                 if config.chat_profile_id is not None:
                     try:
@@ -669,7 +670,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                     del config.chat_messages[messages_before:]
                     del config.chat_view[view_before:]
                     self._send_json(
-                        500, {"error": "Asystent nie zakończył odpowiedzi."}
+                        500, {"error": "The assistant did not finish its answer."}
                     )
                     return
                 config.chat_view.append({"role": "assistant", "text": answer or ""})
@@ -704,19 +705,19 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 missing = ", ".join(result.get("missing_fields", []))
                 self._send_json(
                     400,
-                    {"error": f"Brakuje jeszcze: {missing}.", **result},
+                    {"error": f"Still missing: {missing}.", **result},
                 )
 
         def _chat_load(self, data: dict[str, Any]) -> None:
             # Starts a new chat around a saved profile: edits and searches use it.
             profile_id = data.get("profile_id")
             if not isinstance(profile_id, str):
-                self._send_json(400, {"error": "Wybierz profil."})
+                self._send_json(400, {"error": "Choose a profile."})
                 return
             try:
                 profile = load_profile_by_id(config.profiles_dir, profile_id)
             except KeyError:
-                self._send_json(404, {"error": "Nie ma takiego profilu."})
+                self._send_json(404, {"error": "No such profile."})
                 return
             with config.chat_lock:
                 config.reset_chat()
@@ -732,7 +733,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
         def _search(self, data: dict[str, Any]) -> None:
             profile_id = data.get("profile_id")
             if not isinstance(profile_id, str):
-                self._send_json(400, {"error": "Wybierz profil."})
+                self._send_json(400, {"error": "Choose a profile."})
                 return
             try:
                 limit = _parse_limit(data.get("limit"))
@@ -742,7 +743,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             try:
                 profile = load_profile_by_id(config.profiles_dir, profile_id)
             except KeyError:
-                self._send_json(404, {"error": "Nie ma takiego profilu."})
+                self._send_json(404, {"error": "No such profile."})
                 return
 
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
@@ -750,7 +751,13 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 config.data_dir.parent / "traces" / f"ui_{profile_id}_{stamp}.jsonl"
             )
             if config.offer_db is not None:
-                self._rate_search(profile_id, profile, limit, trace_path)
+                question = data.get("question", "")
+                if not isinstance(question, str) or len(question) > 500:
+                    self._send_json(400, {"error": "Invalid search question."})
+                    return
+                self._rate_search(
+                    profile_id, profile, limit, trace_path, question.strip()
+                )
                 return
 
             # Without the database: the agent searches job_offers.json.
@@ -765,7 +772,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 {
                     "role": "user",
                     "content": (
-                        f"Pokaż {limit} ofert pasujących do profilu: {profile.name}."
+                        f"Show {limit} offers that fit the profile: {profile.name}."
                     ),
                 },
             ]
@@ -789,7 +796,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 self._send_run_error(error, trace_path)
                 return
             except Exception:
-                self._send_json(500, {"error": "Agent nie zakończył pracy."})
+                self._send_json(500, {"error": "The agent did not finish."})
                 return
             self._send_json(
                 200,
@@ -803,27 +810,19 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 },
             )
 
-        def _rate_search(
-            self, profile_id: str, profile: Profile, limit: int, trace_path: Path
-        ) -> None:
-            """The ranking picks CANDIDATE_POOL offers, the model rates each one
-            against the profile (agent_project.judge) and the `limit` best are
-            shown, with a score from 0 to 1."""
-            try:
-                matches = config.offer_db.match_profile(profile, CANDIDATE_POOL)
-            except ValueError as error:
-                self._send_json(400, {"error": str(error)})
-                return
+        def _rate_search(self, profile_id, profile, limit, trace_path, question):
             try:
                 with config.search_lock:
-                    rated = rate_offers(
+                    result = search_graph(
                         config.client_factory(),
                         profile,
-                        matches,
                         config.offer_db,
+                        limit,
                         trace_path,
-                        max_cost_usd=MAX_RUN_COST_USD,
+                        question,
+                        CANDIDATE_POOL,
                     )
+                    matches = result["matches"]
             except ValueError as error:
                 self._send_json(500, {"error": str(error)})
                 return
@@ -831,11 +830,11 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 self._send_run_error(error, trace_path)
                 return
             except Exception:
-                self._send_json(500, {"error": "Ocena ofert nie powiodła się."})
+                self._send_json(500, {"error": "Rating the offers failed."})
                 return
             rows = [
                 {**_match_to_dict(match), **rating}
-                for match, rating in best_fits(matches, rated, limit)
+                for match, rating in result["selected"]
             ]
             # The offers shown stay readable on the shortlist later.
             shown = [config.offer_db.offer(row["id"]) for row in rows]
@@ -844,7 +843,8 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 200,
                 {
                     "profile": {"id": profile_id, **profile.model_dump()},
-                    "answer": summary(matches, rated, len(rows)),
+                    "answer": result["answer"],
+                    "decision": result["decision"],
                     # True: the model rated the candidates.
                     "picked": True,
                     "candidates": len(matches),
@@ -868,7 +868,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
             try:
                 shortlist_path = _shortlist_path(config, profile_id)
             except KeyError:
-                self._send_json(404, {"error": "Nie ma takiego profilu."})
+                self._send_json(404, {"error": "No such profile."})
                 return
             offers = _known_offers(config)
             ids = load_shortlist(shortlist_path)
@@ -891,12 +891,12 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
         def _shortlist_change(self, path: str, data: dict[str, Any]) -> None:
             offer_id = data.get("offer_id")
             if not isinstance(offer_id, str) or not offer_id:
-                self._send_json(400, {"error": "Podaj id oferty."})
+                self._send_json(400, {"error": "Give the offer id."})
                 return
             try:
                 shortlist_path = _shortlist_path(config, data.get("profile_id"))
             except KeyError:
-                self._send_json(404, {"error": "Nie ma takiego profilu."})
+                self._send_json(404, {"error": "No such profile."})
                 return
             if path == "/api/shortlist/add":
                 result = add_to_shortlist(
@@ -904,7 +904,7 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 )
             else:
                 # The browser sends confirmed=true only after the user clicked
-                # "Usuń" and confirmed in the dialog; the model never calls this.
+                # "Remove" and confirmed in the dialog; the model never calls this.
                 result = remove_from_shortlist(
                     offer_id, shortlist_path, confirmed=data.get("confirmed") is True
                 )
@@ -931,13 +931,13 @@ def main() -> None:
     load_dotenv()
     path = account_path()
     if not path.exists():
-        sys.exit(f"Brak konta ({path}). Załóż je: uv run python -m agent_project.auth")
+        sys.exit(f"No account ({path}). Create it: uv run python -m agent_project.auth")
     auth = Auth(Account.load(path))
     try:
         offer_db = OfferDB.open()
     except FileNotFoundError:
         sys.exit(
-            "Brak indeksu ofert. Zbuduj go: uv run python -m offer_server.update "
+            "No offer index. Build it: uv run python -m offer_server.update "
             "--seed data/offers_sample_justjoin.json data/offers_sample_rocketjobs.json"
         )
     host = os.getenv("CVPILOT_HOST", "127.0.0.1")
@@ -946,9 +946,9 @@ def main() -> None:
     secure = os.getenv("CVPILOT_SECURE_COOKIE", "1") != "0"
     server = make_server(host, port, offer_db=offer_db, auth=auth, secure_cookie=secure)
     stats = offer_db.stats()
-    print(f"Baza ofert: {stats['offers']} ofert, indeks z {stats['built_at']}.")
-    print(f"CVPilot: http://{host}:{port} (konto {auth.account.username}).")
-    print("Zatrzymanie: Ctrl+C.", flush=True)
+    print(f"Offer database: {stats['offers']} offers, index from {stats['built_at']}.")
+    print(f"CVPilot: http://{host}:{port} (account {auth.account.username}).")
+    print("Stop: Ctrl+C.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

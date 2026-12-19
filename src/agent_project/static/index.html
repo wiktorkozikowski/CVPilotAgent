@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CVPilot: profile i dopasowania</title>
+  <title>CVPilot: profiles and matches</title>
   <style>
     :root {
       --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5b6474;
@@ -196,18 +196,18 @@
 </head>
 <body>
   <div id="layout" class="layout">
-  <aside id="profile-panel" class="card side-panel" aria-label="Profil">
-    <div class="switch" role="tablist" aria-label="Widok panelu profilu">
+  <aside id="profile-panel" class="card side-panel" aria-label="Profile">
+    <div class="switch" role="tablist" aria-label="Profile panel view">
       <button class="switch-btn" type="button" role="tab" id="pv-profiles"
-        aria-selected="false" aria-controls="pv-profiles-panel">Profile</button>
+        aria-selected="false" aria-controls="pv-profiles-panel">Profiles</button>
       <button class="switch-btn" type="button" role="tab" id="pv-create"
-        aria-selected="true" aria-controls="pv-create-panel">Utwórz profil</button>
+        aria-selected="true" aria-controls="pv-create-panel">Create profile</button>
     </div>
 
     <div id="pv-create-panel" role="tabpanel" aria-labelledby="pv-create">
       <div class="panel-head">
-        <h2 id="profile-heading">Twój profil</h2>
-        <button class="small-btn hidden" id="new-profile" type="button">Nowy profil</button>
+        <h2 id="profile-heading">Your profile</h2>
+        <button class="small-btn hidden" id="new-profile" type="button">New profile</button>
       </div>
       <div id="profile-contact"></div>
       <div id="profile-sections"></div>
@@ -216,8 +216,8 @@
     </div>
 
     <div id="pv-profiles-panel" class="hidden" role="tabpanel" aria-labelledby="pv-profiles">
-      <h2>Zapisane profile</h2>
-      <p class="hint">Wczytany profil możesz zmieniać w rozmowie i szukać dla niego ofert.</p>
+      <h2>Saved profiles</h2>
+      <p class="hint">You can change a loaded profile in the conversation and search offers for it.</p>
       <ul id="saved-profiles" class="plain"></ul>
       <p id="saved-profiles-msg" class="msg" role="status"></p>
     </div>
@@ -227,15 +227,15 @@
     <div class="app-head">
       <h1>CVPilot</h1>
       <span id="db-status" class="hint"></span>
-      <button class="small-btn" id="logout" type="button">Wyloguj</button>
+      <button class="small-btn" id="logout" type="button">Log out</button>
     </div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-add" aria-selected="true" aria-controls="panel-add">Profil w rozmowie</button>
-      <button class="tab" role="tab" id="tab-list" aria-selected="false" aria-controls="panel-list">Lista wybranych</button>
+      <button class="tab" role="tab" id="tab-add" aria-selected="true" aria-controls="panel-add">Profile in a chat</button>
+      <button class="tab" role="tab" id="tab-list" aria-selected="false" aria-controls="panel-list">Shortlist</button>
     </div>
 
     <section id="panel-add" class="card" role="tabpanel" aria-labelledby="tab-add">
-      <h2>Stwórz profil w rozmowie</h2>
+      <h2>Build your profile in a chat</h2>
       <details>
         <summary>Import from CV</summary>
         <p class="hint">Preview sends one PNG, JPEG or PDF (up to 3 pages, 4 MiB) to the configured AI provider. Review the changes before adding them to your draft.</p>
@@ -251,53 +251,55 @@
       <div id="chat-log" class="chat-log" aria-live="polite"></div>
       <form id="chat-form" class="chat-form">
         <textarea id="chat-input" rows="2" maxlength="2000" required
-          placeholder="Napisz, np. Nazywam się Anna Nowak, mieszkam w Krakowie…"></textarea>
-        <button class="primary" id="chat-send" type="submit">Wyślij</button>
+          placeholder="Write, e.g. My name is Anna Nowak, I live in Kraków…"></textarea>
+        <button class="primary" id="chat-send" type="submit">Send</button>
       </form>
       <div class="draft-actions">
-        <button class="primary" id="chat-confirm" type="button" disabled>Zatwierdź profil</button>
-        <button class="small-btn" id="chat-reset" type="button">Zacznij od nowa</button>
+        <button class="primary" id="chat-confirm" type="button" disabled>Confirm profile</button>
+        <button class="small-btn" id="chat-reset" type="button">Start over</button>
       </div>
       <p id="chat-msg" class="msg" role="status"></p>
+      <label for="offer-question">Search question (optional)</label>
+      <input id="offer-question" maxlength="500" placeholder="Which roles require SQL?">
       <div class="search-row">
-        <label for="chat-limit">Ile ofert</label>
+        <label for="chat-limit">How many</label>
         <input id="chat-limit" type="number" min="1" max="30" value="10">
-        <button class="primary" id="chat-search" type="button" disabled>Szukaj ofert</button>
-        <span id="chat-search-hint" class="hint">Najpierw zatwierdź profil.</span>
+        <button class="primary" id="chat-search" type="button" disabled>Search offers</button>
+        <span id="chat-search-hint" class="hint">Confirm the profile first.</span>
       </div>
     </section>
 
     <section id="panel-list" class="card hidden" role="tabpanel" aria-labelledby="tab-list">
-      <h2>Lista wybranych</h2>
-      <label for="list-profile">Profil</label>
+      <h2>Shortlist</h2>
+      <label for="list-profile">Profile</label>
       <select id="list-profile"></select>
-      <p class="hint">Każdy profil ma własną listę. Dodawanie z wyników wyszukiwania zapisuje ofertę na liście profilu, dla którego szukałeś.</p>
+      <p class="hint">Each profile has its own shortlist. Adding from search results saves the offer on the shortlist of the profile you searched for.</p>
       <ul id="shortlist" class="plain"></ul>
       <p id="shortlist-msg" class="msg" role="status"></p>
     </section>
   </main>
 
-  <section id="chat-results" class="card results-panel" aria-label="Znalezione oferty">
-    <h2>Znalezione oferty</h2>
+  <section id="chat-results" class="card results-panel" aria-label="Found offers">
+    <h2>Found offers</h2>
     <p id="chat-results-msg" class="msg" role="status"></p>
     <p id="chat-results-empty" class="empty">
-      Po zatwierdzeniu profilu kliknij „Szukaj ofert” albo napisz w rozmowie
-      „szukaj ofert”. Wyniki pojawią się tutaj.
+      After confirming the profile, click "Search offers" or write "search
+      offers" in the chat. The results appear here.
     </p>
     <div id="chat-results-body" class="hidden">
       <table>
         <thead><tr>
-          <th>Stanowisko</th>
-          <th>Firma</th>
-          <th title="Umiejętności z profilu, które występują w ofercie">Pasuje</th>
-          <th title="Co w ofercie nie zgadza się z preferencjami: poziom, tryb pracy, forma zatrudnienia, wynagrodzenie">Uwagi</th>
-          <th title="Dopasowanie od 0 do 1: w 80% ocena modelu, w 20% wynik rankingu">Wynik</th>
+          <th>Role</th>
+          <th>Company</th>
+          <th title="Profile skills the offer names">Matches</th>
+          <th title="What in the offer goes against the preferences: level, work mode, employment type, pay">Notes</th>
+          <th title="Fit from 0 to 1: 80% the model's rating, 20% the ranking score">Score</th>
           <th></th>
         </tr></thead>
         <tbody id="chat-matches"></tbody>
       </table>
       <details id="chat-steps-box" class="steps-box hidden">
-        <summary>Przebieg agenta</summary>
+        <summary>Agent run</summary>
         <ol id="chat-steps" class="steps"></ol>
         <p id="chat-trace" class="trace"></p>
       </details>
@@ -329,20 +331,20 @@
         const data = await res.json();
         if (data.offers) {
           const built = (data.offers.built_at || "").slice(0, 16).replace("T", " ");
-          $("db-status").textContent = `Baza: ${data.offers.offers} ofert (indeks ${built} UTC)`;
+          $("db-status").textContent = `Database: ${data.offers.offers} offers (index ${built} UTC)`;
         }
       } catch (e) { /* the status line is optional */ }
     })();
     const GREETING =
-      "Cześć! Opowiedz o sobie: jak się nazywasz, skąd jesteś i jakiej pracy szukasz. " +
-      "Zapytam o to, czego jeszcze brakuje.";
+      "Hi! Tell me about yourself: your name, where you live and what job you are looking for. " +
+      "I will ask about whatever is still missing.";
     const FIELD_LABELS = {
-      name: "Imię i nazwisko",
-      location: "Miasto",
-      target_roles: "Stanowiska",
-      skills: "Umiejętności",
-      languages: "Języki",
-      seniority: "Poziom",
+      name: "Full name",
+      location: "City",
+      target_roles: "Target roles",
+      skills: "Skills",
+      languages: "Languages",
+      seniority: "Level",
     };
 
     const TAB_PANELS = { add: "panel-add", list: "panel-list" };
@@ -416,11 +418,11 @@
     }
 
     const VALUE_LABELS = {
-      onsite: "stacjonarnie", hybrid: "hybrydowo", remote: "zdalnie",
-      FULL_TIME: "pełny etat", PART_TIME: "część etatu",
-      CONTRACTOR: "B2B / kontrakt", INTERN: "staż",
-      HOUR: "godz.", DAY: "dzień", MONTH: "mies.", YEAR: "rok",
-      native: "ojczysty", intern: "staż",
+      onsite: "onsite", hybrid: "hybrid", remote: "remote",
+      FULL_TIME: "full time", PART_TIME: "part time",
+      CONTRACTOR: "B2B / contract", INTERN: "internship",
+      HOUR: "hour", DAY: "day", MONTH: "month", YEAR: "year",
+      native: "native", intern: "intern",
     };
     const labels = (values) =>
       (values || []).map((value) => VALUE_LABELS[value] || value).join(", ");
@@ -450,8 +452,8 @@
       btn.type = "button";
       btn.className = "x-btn";
       btn.textContent = "×";
-      btn.title = "Usuń";
-      btn.setAttribute("aria-label", "Usuń");
+      btn.title = "Remove";
+      btn.setAttribute("aria-label", "Remove");
       btn.disabled = chatBusy;
       btn.addEventListener("click", () => removeItem(section, index));
       return btn;
@@ -464,7 +466,7 @@
       if (res.ok) {
         renderProfile(res.data.draft, res.data.missing_fields);
       } else {
-        setMsg($("chat-msg"), res.data.error || "Nie udało się usunąć.", false);
+        setMsg($("chat-msg"), res.data.error || "Could not remove.", false);
       }
     }
 
@@ -476,55 +478,55 @@
     let renderedEditKey = "null";
 
     const CHOICES = {
-      seniority: [["intern", "staż"], ["junior", "junior"], ["mid", "mid"],
+      seniority: [["intern", "intern"], ["junior", "junior"], ["mid", "mid"],
         ["senior", "senior"], ["lead", "lead"]],
-      work_modes: [["onsite", "stacjonarnie"], ["hybrid", "hybrydowo"], ["remote", "zdalnie"]],
-      employment_types: [["FULL_TIME", "pełny etat"], ["PART_TIME", "część etatu"],
-        ["CONTRACTOR", "B2B / kontrakt"], ["INTERN", "staż"]],
+      work_modes: [["onsite", "onsite"], ["hybrid", "hybrid"], ["remote", "remote"]],
+      employment_types: [["FULL_TIME", "full time"], ["PART_TIME", "part time"],
+        ["CONTRACTOR", "B2B / contract"], ["INTERN", "internship"]],
     };
     const TEXT_FIELDS = [
-      ["name", "Imię i nazwisko"], ["location", "Miasto"], ["email", "E-mail"],
-      ["phone", "Telefon"], ["linkedin", "LinkedIn (https://…)"],
-      ["github", "GitHub (https://…)"], ["website", "Strona (https://…)"],
+      ["name", "Full name"], ["location", "City"], ["email", "E-mail"],
+      ["phone", "Phone"], ["linkedin", "LinkedIn (https://…)"],
+      ["github", "GitHub (https://…)"], ["website", "Website (https://…)"],
     ];
     const LEVELS = ["", "A1", "A2", "B1", "B2", "C1", "C2", "native"];
     // Form fields of each entry section. type: text (default), select, lines
     // (one point per line), list (comma separated).
     const ENTRY_FIELDS = {
       languages: [
-        { key: "name", label: "Język", required: true },
-        { key: "level", label: "Poziom", type: "select", options: LEVELS },
+        { key: "name", label: "Language", required: true },
+        { key: "level", label: "Level", type: "select", options: LEVELS },
       ],
       experience: [
-        { key: "position", label: "Stanowisko", required: true },
-        { key: "company", label: "Firma", required: true },
-        { key: "start", label: "Od (RRRR-MM)", required: true },
-        { key: "end", label: "Do (RRRR-MM albo obecnie)" },
-        { key: "description", label: "Co robiłeś (punkt w linii)", type: "lines" },
+        { key: "position", label: "Job title", required: true },
+        { key: "company", label: "Company", required: true },
+        { key: "start", label: "From (YYYY-MM)", required: true },
+        { key: "end", label: "To (YYYY-MM or present)" },
+        { key: "description", label: "What you did (one point per line)", type: "lines" },
       ],
       education: [
-        { key: "degree", label: "Kierunek i stopień", required: true },
-        { key: "institution", label: "Uczelnia / szkoła", required: true },
-        { key: "start", label: "Od (RRRR)" },
-        { key: "end", label: "Do (RRRR albo obecnie)" },
+        { key: "degree", label: "Field and degree", required: true },
+        { key: "institution", label: "University / school", required: true },
+        { key: "start", label: "From (YYYY)" },
+        { key: "end", label: "To (YYYY or present)" },
       ],
       projects: [
-        { key: "name", label: "Nazwa", required: true },
-        { key: "technologies", label: "Technologie (po przecinku)", type: "list" },
-        { key: "url", label: "Adres (https://…)" },
-        { key: "description", label: "Opis (punkt w linii)", type: "lines" },
+        { key: "name", label: "Name", required: true },
+        { key: "technologies", label: "Technologies (comma separated)", type: "list" },
+        { key: "url", label: "URL (https://…)" },
+        { key: "description", label: "Description (one point per line)", type: "lines" },
       ],
       certificates: [
-        { key: "name", label: "Nazwa", required: true },
-        { key: "issuer", label: "Kto wydał" },
-        { key: "year", label: "Rok (RRRR)" },
+        { key: "name", label: "Name", required: true },
+        { key: "issuer", label: "Issued by" },
+        { key: "year", label: "Year (YYYY)" },
       ],
     };
     const ADD_LABELS = {
-      target_roles: "Dodaj stanowisko…", skills: "Dodaj umiejętność…",
-      languages: "+ Dodaj język", experience: "+ Dodaj doświadczenie",
-      education: "+ Dodaj szkołę", projects: "+ Dodaj projekt",
-      certificates: "+ Dodaj certyfikat",
+      target_roles: "Add a role…", skills: "Add a skill…",
+      languages: "+ Add language", experience: "+ Add experience",
+      education: "+ Add school", projects: "+ Add project",
+      certificates: "+ Add certificate",
     };
 
     function el(tag, props = {}, ...children) {
@@ -634,14 +636,14 @@
     async function sendEdit(body) {
       const res = await postJson("/api/profile/edit", body);
       if (!res.ok) {
-        setMsg($("panel-msg"), res.data.error || "Nie udało się zapisać zmiany.", false);
+        setMsg($("panel-msg"), res.data.error || "Could not save the change.", false);
         return false;
       }
       editing = null;
       renderProfile(res.data.draft, res.data.missing_fields);
       setMsg($("panel-msg"), chatProfileId
-        ? "Zmieniono szkic. Zapisz go przyciskiem „Zapisz zmiany w profilu”."
-        : "Zmieniono.", true);
+        ? "Draft changed. Save it with 'Save profile changes'."
+        : "Changed.", true);
       return true;
     }
 
@@ -651,9 +653,9 @@
 
     function formActions(onCancel) {
       return el("div", { className: "form-actions" },
-        el("button", { type: "submit", className: "primary", textContent: "Zapisz",
+        el("button", { type: "submit", className: "primary", textContent: "Save",
           disabled: chatBusy }),
-        button("Anuluj", "small-btn", onCancel));
+        button("Cancel", "small-btn", onCancel));
     }
 
     // Values typed into an open form survive a redraw (e.g. while the chat answers).
@@ -680,8 +682,8 @@
       for (const [key, text] of TEXT_FIELDS) {
         form.appendChild(labeled(text, el("input", { name: key, value: draft[key] || "" })));
       }
-      for (const [key, title] of [["seniority", "Poziom"], ["work_modes", "Tryb pracy"],
-        ["employment_types", "Forma zatrudnienia"]]) {
+      for (const [key, title] of [["seniority", "Level"], ["work_modes", "Work mode"],
+        ["employment_types", "Employment type"]]) {
         const box = el("fieldset", { className: "choice" }, el("legend", { textContent: title }));
         const checks = el("div", { className: "checks" });
         for (const [value, text] of CHOICES[key]) {
@@ -700,13 +702,13 @@
         ...["MONTH", "HOUR", "DAY", "YEAR"].map((u) =>
           el("option", { value: u, textContent: VALUE_LABELS[u] })));
       unit.value = pay.unit || "MONTH";
-      form.appendChild(labeled("Wynagrodzenie od (puste = bez oczekiwań)",
+      form.appendChild(labeled("Pay from (empty = no expectation)",
         el("div", { className: "row" },
           el("input", { name: "pay_min", type: "number", min: "1", value: pay.min ?? "" }),
           currency, unit)));
-      form.appendChild(labeled("Prawo jazdy (np. B, C)", el("input", {
+      form.appendChild(labeled("Driving licence (e.g. B, C)", el("input", {
         name: "driving_licenses", value: (draft.driving_licenses || []).join(", ") })));
-      form.appendChild(labeled("O mnie", el("textarea", { name: "summary", rows: 4,
+      form.appendChild(labeled("About me", el("textarea", { name: "summary", rows: 4,
         maxLength: 600, value: draft.summary || "" })));
       form.appendChild(formActions(cancelEdit));
       form.addEventListener("submit", (event) => {
@@ -732,23 +734,23 @@
 
     function contactView(draft) {
       const contact = el("dl", { className: "kv" });
-      kvRow(contact, "Imię i nazwisko", draft.name);
-      kvRow(contact, "Miasto", draft.location);
+      kvRow(contact, "Full name", draft.name);
+      kvRow(contact, "City", draft.location);
       kvRow(contact, "E-mail", draft.email);
-      kvRow(contact, "Telefon", draft.phone);
+      kvRow(contact, "Phone", draft.phone);
       optRow(contact, "LinkedIn", draft.linkedin);
       optRow(contact, "GitHub", draft.github);
-      optRow(contact, "Strona", draft.website);
-      kvRow(contact, "Poziom", labels(draft.seniority));
-      optRow(contact, "Tryb pracy", labels(draft.work_modes));
-      optRow(contact, "Forma", labels(draft.employment_types));
+      optRow(contact, "Website", draft.website);
+      kvRow(contact, "Level", labels(draft.seniority));
+      optRow(contact, "Work mode", labels(draft.work_modes));
+      optRow(contact, "Employment", labels(draft.employment_types));
       const pay = draft.salary_expectation;
       if (pay) {
         const unit = VALUE_LABELS[pay.unit] || pay.unit;
-        kvRow(contact, "Wynagrodzenie", `od ${pay.min} ${pay.currency} / ${unit}`);
+        kvRow(contact, "Pay", `from ${pay.min} ${pay.currency} / ${unit}`);
       }
-      optRow(contact, "Prawo jazdy", (draft.driving_licenses || []).join(", "));
-      optRow(contact, "O mnie", draft.summary);
+      optRow(contact, "Driving licence", (draft.driving_licenses || []).join(", "));
+      optRow(contact, "About me", draft.summary);
       return contact;
     }
 
@@ -801,11 +803,11 @@
         if (key !== "languages" && isEditing("chip", key, index)) {
           const form = el("form", { id: "edit-form", className: "chip-edit" });
           const field = el("input", { name: "value", value: item, required: true });
-          field.setAttribute("aria-label", "Popraw pozycję");
+          field.setAttribute("aria-label", "Correct the item");
           form.append(field,
             el("button", { type: "submit", className: "x-btn", textContent: "✓",
-              title: "Zapisz" }),
-            button("↺", "x-btn", cancelEdit, "Anuluj"));
+              title: "Save" }),
+            button("↺", "x-btn", cancelEdit, "Cancel"));
           form.addEventListener("submit", (event) => {
             event.preventDefault();
             sendEdit({ action: "replace_item", section: key, index,
@@ -819,11 +821,11 @@
         }
         const kind = key === "languages" ? "entry" : "chip";
         const text = button(chipText(item), "chip-text",
-          () => startEdit({ kind, section: key, index }), "Popraw");
+          () => startEdit({ kind, section: key, index }), "Correct");
         chips.appendChild(el("span", { className: "chip" }, text, removeButton(key, index)));
       });
       if (!items.length) {
-        chips.appendChild(el("span", { className: "empty", textContent: "jeszcze nic" }));
+        chips.appendChild(el("span", { className: "empty", textContent: "nothing yet" }));
       }
       return chips;
     }
@@ -846,18 +848,18 @@
     function entryCard(section, entry, index) {
       const card = el("div", { className: "entry" });
       const tools = el("div", { className: "entry-tools" },
-        button("✎", "x-btn", () => startEdit({ kind: "entry", section, index }), "Edytuj"),
+        button("✎", "x-btn", () => startEdit({ kind: "entry", section, index }), "Edit"),
         removeButton(section, index));
       card.appendChild(tools);
       if (section === "experience") {
         card.append(el("strong", { textContent: `${entry.position} · ${entry.company}` }),
           el("div", { className: "hint",
-            textContent: `${entry.start} – ${entry.end || "obecnie"}` }));
+            textContent: `${entry.start} – ${entry.end || "present"}` }));
       } else if (section === "education") {
         card.append(el("strong", { textContent: `${entry.degree} · ${entry.institution}` }),
           el("div", { className: "hint", textContent: entry.start
-            ? `${entry.start} – ${entry.end || "obecnie"}`
-            : entry.end ? `do ${entry.end}` : "" }));
+            ? `${entry.start} – ${entry.end || "present"}`
+            : entry.end ? `until ${entry.end}` : "" }));
       } else if (section === "projects") {
         card.append(el("strong", { textContent: entry.name }),
           el("div", { className: "hint", textContent:
@@ -883,17 +885,17 @@
 
       const editingContact = editing && editing.kind === "contact";
       const contactHead = el("div", { className: "sec-head" },
-        el("h3", { textContent: "Dane i preferencje" }),
+        el("h3", { textContent: "Details and preferences" }),
         editingContact ? null
-          : button("Edytuj", "small-btn", () => startEdit({ kind: "contact" })));
+          : button("Edit", "small-btn", () => startEdit({ kind: "contact" })));
       $("profile-contact").replaceChildren(contactHead,
         editingContact ? contactForm(draft) : contactView(draft));
 
       const sections = [];
       for (const [key, title] of [
-        ["target_roles", "Stanowiska"],
-        ["skills", "Umiejętności"],
-        ["languages", "Języki"],
+        ["target_roles", "Target roles"],
+        ["skills", "Skills"],
+        ["languages", "Languages"],
       ]) {
         const items = draft[key] || [];
         const box = sectionBox(title, items.length);
@@ -913,10 +915,10 @@
       }
 
       for (const [key, title] of [
-        ["experience", "Doświadczenie"],
-        ["education", "Wykształcenie"],
-        ["projects", "Projekty"],
-        ["certificates", "Certyfikaty i uprawnienia"],
+        ["experience", "Experience"],
+        ["education", "Education"],
+        ["projects", "Projects"],
+        ["certificates", "Certificates and permits"],
       ]) {
         const items = draft[key] || [];
         const box = sectionBox(title, items.length);
@@ -939,14 +941,14 @@
       const missingLabels = missing.map((key) => FIELD_LABELS[key] || key);
       // Only what is still missing; a complete profile needs no caption.
       $("draft-missing").textContent = missingLabels.length
-        ? `Brakuje: ${missingLabels.join(", ")}.`
+        ? `Missing: ${missingLabels.join(", ")}.`
         : "";
       canConfirm = missingLabels.length === 0;
       refreshControls();
     }
 
-    // Button states: the chat is busy while a request runs; "Zatwierdź" needs a full
-    // draft; "Szukaj ofert" needs a saved profile.
+    // Button states: the chat is busy while a request runs; "Confirm" needs a full
+    // draft; "Search offers" needs a saved profile.
     let chatBusy = false;
     let canConfirm = false;
     let chatProfileId = null;
@@ -956,16 +958,16 @@
       $("chat-input").disabled = chatBusy;
       $("chat-reset").disabled = chatBusy;
       $("chat-confirm").disabled = chatBusy || !canConfirm;
-      $("chat-confirm").textContent = chatProfileId ? "Zapisz zmiany w profilu" : "Zatwierdź profil";
+      $("chat-confirm").textContent = chatProfileId ? "Save profile changes" : "Confirm profile";
       $("chat-search").disabled = chatBusy || chatSearchBusy || !chatProfileId;
       $("chat-search-hint").classList.toggle("hidden", Boolean(chatProfileId));
-      $("profile-heading").textContent = chatProfileId ? "Zapisany profil" : "Twój profil";
+      $("profile-heading").textContent = chatProfileId ? "Saved profile" : "Your profile";
       $("new-profile").classList.toggle("hidden", !chatProfileId);
       $("new-profile").disabled = chatBusy;
     }
     function setChatBusy(busy) {
       chatBusy = busy;
-      if (busy) setMsg($("chat-msg"), "Asystent pisze…", true);
+      if (busy) setMsg($("chat-msg"), "The assistant is writing…", true);
       // Redraw the panel so the × buttons follow the busy state too.
       renderProfile(lastDraft, lastMissing);
     }
@@ -991,7 +993,7 @@
         const res = await fetch("/api/chat");
         applyChatState(await res.json());
       } catch (e) {
-        setMsg($("chat-msg"), "Nie udało się wczytać rozmowy.", false);
+        setMsg($("chat-msg"), "Could not load the conversation.", false);
       }
     }
     loadChat();
@@ -1006,7 +1008,7 @@
       try {
         const res = await postJson("/api/chat/message", { message: text });
         if (res.ok) {
-          addBubble("assistant", res.data.answer || "(brak odpowiedzi)");
+          addBubble("assistant", res.data.answer || "(no answer)");
           chatProfileId = res.data.profile_id || null;
           renderProfile(res.data.draft, res.data.missing_fields);
           // The model searched in this turn: its offers go to the right panel.
@@ -1016,12 +1018,12 @@
           // The server dropped this turn too, so the message is not in the transcript.
           bubble.remove();
           input.value = text;
-          setMsg($("chat-msg"), res.data.error || "Nie udało się wysłać wiadomości.", false);
+          setMsg($("chat-msg"), res.data.error || "Could not send the message.", false);
         }
       } catch (e) {
         bubble.remove();
         input.value = text;
-        setMsg($("chat-msg"), "Brak połączenia z serwerem.", false);
+        setMsg($("chat-msg"), "No connection to the server.", false);
       } finally {
         setChatBusy(false);
         input.focus();
@@ -1046,14 +1048,14 @@
       try {
         const res = await postJson("/api/chat/confirm", {});
         if (res.ok) {
-          setMsg($("chat-msg"), `Zapisano profil: ${res.data.profile_id}.`, true);
+          setMsg($("chat-msg"), `Profile saved: ${res.data.profile_id}.`, true);
           await loadChat();
           loadProfiles();
         } else {
-          setMsg($("chat-msg"), res.data.error || "Nie udało się zapisać profilu.", false);
+          setMsg($("chat-msg"), res.data.error || "Could not save the profile.", false);
         }
       } catch (e) {
-        setMsg($("chat-msg"), "Brak połączenia z serwerem.", false);
+        setMsg($("chat-msg"), "No connection to the server.", false);
       } finally {
         setChatBusy(false);
       }
@@ -1068,21 +1070,21 @@
       selectPanelView("create");
     }
     $("chat-reset").addEventListener("click",
-      () => startNewProfile("Usunąć rozmowę i zebrane dane?"));
+      () => startNewProfile("Delete the conversation and the collected data?"));
     $("new-profile").addEventListener("click",
-      () => startNewProfile("Zacząć nowy profil? Zapisany profil zostanie, a rozmowa się wyczyści."));
+      () => startNewProfile("Start a new profile? The saved profile stays and the conversation is cleared."));
 
     // A saved profile becomes the chat's profile: it can be edited and searched for.
     async function loadSavedProfile(profile, btn) {
       const hasChat = $("chat-log").children.length > 1;
       if (hasChat && !window.confirm(
-        `Wczytać profil „${profile.name}”? Bieżąca rozmowa i niezapisane zmiany znikną.`,
+        `Load the profile "${profile.name}"? The current conversation and unsaved changes will be lost.`,
       )) return;
       btn.disabled = true;
       try {
         const res = await postJson("/api/chat/load", { profile_id: profile.id });
         if (!res.ok) {
-          setMsg($("saved-profiles-msg"), res.data.error || "Nie udało się wczytać profilu.", false);
+          setMsg($("saved-profiles-msg"), res.data.error || "Could not load the profile.", false);
           btn.disabled = false;
           return;
         }
@@ -1091,7 +1093,7 @@
         setMsg($("saved-profiles-msg"), "", true);
         selectPanelView("create");
       } catch (e) {
-        setMsg($("saved-profiles-msg"), "Brak połączenia z serwerem.", false);
+        setMsg($("saved-profiles-msg"), "No connection to the server.", false);
         btn.disabled = false;
       }
     }
@@ -1127,7 +1129,7 @@
           btn.className = "small-btn";
           btn.type = "button";
           const loaded = p.id === chatProfileId;
-          btn.textContent = loaded ? "Wczytany" : "Wczytaj";
+          btn.textContent = loaded ? "Loaded" : "Load";
           btn.disabled = loaded;
           btn.addEventListener("click", () => loadSavedProfile(p, btn));
           li.append(who, btn);
@@ -1136,11 +1138,11 @@
         $("saved-profiles").replaceChildren(
           ...(items.length ? items : [Object.assign(document.createElement("li"), {
             className: "empty",
-            textContent: "Nie ma jeszcze zapisanych profili.",
+            textContent: "No saved profiles yet.",
           })]),
         );
       } catch (e) {
-        setMsg($("saved-profiles-msg"), "Nie udało się pobrać profili.", false);
+        setMsg($("saved-profiles-msg"), "Could not fetch the profiles.", false);
       }
     }
 
@@ -1149,16 +1151,16 @@
       const items = (steps || []).map((step) => {
         const li = document.createElement("li");
         const head = document.createElement("strong");
-        if (step.kind === "decyzja") {
+        if (step.kind === "decision") {
           const names = step.tools.length
             ? step.tools.map((t) => `${t.name}(${t.arguments})`).join(", ")
-            : "odpowiedź bez narzędzia";
-          head.textContent = `Krok ${step.step}: model wybrał ${names}`;
+            : "an answer without a tool";
+          head.textContent = `Step ${step.step}: the model chose ${names}`;
           const meta = document.createElement("div");
           meta.className = "hint";
           meta.textContent =
-            `provider: ${step.provider || "?"}, koszt kroku: ${step.cost_usd ?? 0} USD, ` +
-            `koszt uruchomienia: ${step.run_cost_usd ?? 0} USD, czas: ${step.latency_ms} ms`;
+            `provider: ${step.provider || "?"}, step cost: ${step.cost_usd ?? 0} USD, ` +
+            `run cost: ${step.run_cost_usd ?? 0} USD, time: ${step.latency_ms} ms`;
           li.append(head, meta);
           if (step.text) {
             const text = document.createElement("pre");
@@ -1166,14 +1168,14 @@
             text.textContent = step.text;
             li.appendChild(text);
           }
-        } else if (step.kind === "wynik") {
-          head.textContent = `Wynik narzędzia ${step.tool}:`;
+        } else if (step.kind === "result") {
+          head.textContent = `Tool result ${step.tool}:`;
           const raw = document.createElement("pre");
           raw.className = "raw";
           raw.textContent = step.result;
           li.append(head, raw);
         } else {
-          head.textContent = `Limit kosztu przekroczony: ${step.spent_usd} USD z ${step.limit_usd} USD`;
+          head.textContent = `Cost limit exceeded: ${step.spent_usd} USD of ${step.limit_usd} USD`;
           li.appendChild(head);
         }
         return li;
@@ -1190,7 +1192,7 @@
       const res = await fetch(`/api/shortlist?profile_id=${encodeURIComponent(profileId)}`);
       const data = await res.json();
       if (!res.ok) {
-        setMsg($("shortlist-msg"), data.error || "Nie udało się pobrać listy.", false);
+        setMsg($("shortlist-msg"), data.error || "Could not fetch the shortlist.", false);
         return;
       }
       const items = data.offers.map((offer) => {
@@ -1200,14 +1202,14 @@
         const btn = document.createElement("button");
         btn.className = "small-btn";
         btn.type = "button";
-        btn.textContent = "Usuń";
+        btn.textContent = "Remove";
         btn.addEventListener("click", () => removeFromList(offer, btn));
         li.append(text, btn);
         return li;
       });
       $("shortlist").replaceChildren(
         ...(items.length ? items : [Object.assign(document.createElement("li"), {
-          textContent: "Lista jest pusta.",
+          textContent: "The shortlist is empty.",
         })]),
       );
     }
@@ -1221,17 +1223,17 @@
       });
       const status = res.data.status;
       const text = {
-        added: "Dodano do listy wybranych tego profilu.",
-        already_exists: "Ta oferta jest już na liście tego profilu.",
-        not_found: "Nie znaleziono oferty.",
-      }[status] || res.data.error || "Nie udało się dodać.";
+        added: "Added to this profile's shortlist.",
+        already_exists: "This offer is already on this profile's shortlist.",
+        not_found: "Offer not found.",
+      }[status] || res.data.error || "Could not add.";
       setMsg(msgEl, text, status === "added");
       $("list-profile").value = profileId;
       await loadShortlist();
       btn.disabled = status === "added" || status === "already_exists";
     }
 
-    // Table rows for found offers; "Dodaj do listy" saves to `profileId`'s list.
+    // Table rows for found offers; "Add" saves to `profileId`'s list.
     function matchRows(matches, profileId, msgEl) {
       return matches.map((m) => {
         const tr = document.createElement("tr");
@@ -1259,7 +1261,7 @@
             // Not in the code ranking: the agent found it by its own query.
             const badge = document.createElement("span");
             badge.className = "badge";
-            badge.textContent = "spoza rankingu";
+            badge.textContent = "outside the ranking";
             td.appendChild(badge);
           }
           if (i === 0 && m.reason) {
@@ -1275,8 +1277,8 @@
         const addBtn = document.createElement("button");
         addBtn.className = "small-btn";
         addBtn.type = "button";
-        addBtn.textContent = "Dodaj";
-        addBtn.title = "Dodaj do listy wybranych";
+        addBtn.textContent = "Add";
+        addBtn.title = "Add to the shortlist";
         addBtn.addEventListener("click", () => addToList(m.id, addBtn, profileId, msgEl));
         actionCell.appendChild(addBtn);
         tr.appendChild(actionCell);
@@ -1299,20 +1301,20 @@
         ...matchRows(matches, search.profile_id, $("chat-results-msg")),
       );
       const picked = run && run.picked;
-      const pool = picked && run.candidates ? ` spośród ${run.candidates} kandydatów` : "";
+      const pool = picked && run.candidates ? ` out of ${run.candidates} candidates` : "";
       let found;
       if (picked) {
         // The answer says how many were rated, or why none was good enough.
         found = run.answer || (matches.length
-          ? `Dobrze dopasowane oferty: ${matches.length}${pool}.`
-          : `Brak dobrze dopasowanych ofert${pool}.`);
+          ? `Well-fitting offers: ${matches.length}${pool}.`
+          : `No well-fitting offers${pool}.`);
       } else {
-        found = matches.length ? `Znaleziono ofert: ${matches.length}.` : "Nie znaleziono ofert.";
+        found = matches.length ? `Offers found: ${matches.length}.` : "No offers found.";
       }
       setMsg($("chat-results-msg"), found, matches.length > 0);
       const steps = run && run.steps ? run.steps : [];
       renderSteps(steps, "chat-steps");
-      $("chat-trace").textContent = run && run.trace ? `Ślad uruchomienia: ${run.trace}` : "";
+      $("chat-trace").textContent = run && run.trace ? `Run trace: ${run.trace}` : "";
       $("chat-steps-box").classList.toggle("hidden", steps.length === 0);
       $("chat-results-empty").classList.add("hidden");
       $("chat-results-body").classList.remove("hidden");
@@ -1322,15 +1324,15 @@
       if (!chatProfileId) return;
       const limit = Number($("chat-limit").value);
       if (!Number.isInteger(limit) || limit < 1 || limit > 30) {
-        setMsg($("chat-results-msg"), "Podaj liczbę ofert od 1 do 30.", false);
+        setMsg($("chat-results-msg"), "Give a number of offers from 1 to 30.", false);
         return;
       }
       const profileId = chatProfileId;
       chatSearchBusy = true;
       refreshControls();
-      setMsg($("chat-results-msg"), "Agent szuka ofert, to może chwilę potrwać…", true);
+      setMsg($("chat-results-msg"), "The agent is searching, this may take a moment…", true);
       try {
-        const res = await postJson("/api/search", { profile_id: profileId, limit });
+        const res = await postJson("/api/search", { profile_id: profileId, limit, question: $("offer-question").value });
         if (res.ok) {
           showChatResults({ profile_id: profileId, matches: res.data.matches }, res.data);
         } else {
@@ -1338,10 +1340,10 @@
             // Even a failed run shows what the agent did before it stopped.
             showChatResults({ profile_id: profileId, matches: [] }, res.data);
           }
-          setMsg($("chat-results-msg"), res.data.error || "Wyszukiwanie nie powiodło się.", false);
+          setMsg($("chat-results-msg"), res.data.error || "The search failed.", false);
         }
       } catch (e) {
-        setMsg($("chat-results-msg"), "Brak połączenia z serwerem.", false);
+        setMsg($("chat-results-msg"), "No connection to the server.", false);
       } finally {
         chatSearchBusy = false;
         refreshControls();
@@ -1350,7 +1352,7 @@
 
     async function removeFromList(offer, btn) {
       // The user confirms in this dialog; only then is confirmed=true sent.
-      if (!window.confirm(`Usunąć ofertę „${offer.title}” z listy wybranych?`)) return;
+      if (!window.confirm(`Remove the offer "${offer.title}" from the shortlist?`)) return;
       btn.disabled = true;
       const res = await postJson("/api/shortlist/remove", {
         profile_id: $("list-profile").value,
@@ -1358,7 +1360,7 @@
         confirmed: true,
       });
       setMsg($("shortlist-msg"),
-        res.data.status === "removed" ? "Usunięto z listy." : "Nie udało się usunąć.",
+        res.data.status === "removed" ? "Removed from the shortlist." : "Could not remove.",
         res.data.status === "removed");
       await loadShortlist();
     }

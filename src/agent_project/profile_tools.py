@@ -95,7 +95,7 @@ class ProfileDraft(BaseModel):
             return value
         value = value.strip()
         if not value:
-            raise ValueError("nie może być puste")
+            raise ValueError("must not be blank")
         return value
 
     @field_validator("target_roles", "skills")
@@ -105,7 +105,7 @@ class ProfileDraft(BaseModel):
             return value
         items = [item.strip() for item in value]
         if any(not item for item in items):
-            raise ValueError("pozycje nie mogą być puste")
+            raise ValueError("items must not be blank")
         return items
 
 
@@ -148,7 +148,7 @@ def update_draft(fields: dict[str, Any], draft_path: Path) -> dict[str, Any]:
     if unknown:
         return {
             "status": "validation_error",
-            "message": f"Nieznane pola: {', '.join(unknown)}",
+            "message": f"Unknown fields: {', '.join(unknown)}",
         }
 
     merged = {**_load_draft(draft_path), **fields}
@@ -159,7 +159,7 @@ def update_draft(fields: dict[str, Any], draft_path: Path) -> dict[str, Any]:
         location = ".".join(str(part) for part in first["loc"])
         return {
             "status": "validation_error",
-            "message": f"Niepoprawna wartość pola {location}: {first['msg']}",
+            "message": f"Invalid value of field {location}: {first['msg']}",
         }
 
     draft = validated.model_dump(exclude_none=True)
@@ -182,11 +182,11 @@ def _merge_unique(existing: list[str], new: list[str]) -> list[str]:
 def add_items(section: Any, items: Any, draft_path: Path) -> dict[str, Any]:
     """Append roles or skills to the draft without resending the whole list."""
     if section not in LIST_SECTIONS:
-        return _validation_error(f"Nieznana sekcja: {section}")
+        return _validation_error(f"Unknown section: {section}")
     if not isinstance(items, list) or not 1 <= len(items) <= MAX_ITEMS_PER_CALL:
-        return _validation_error(f"Podaj od 1 do {MAX_ITEMS_PER_CALL} pozycji.")
+        return _validation_error(f"Give 1 to {MAX_ITEMS_PER_CALL} items.")
     if not all(isinstance(item, str) for item in items):
-        return _validation_error("Pozycje muszą być tekstem.")
+        return _validation_error("Items must be text.")
 
     current = _load_draft(draft_path).get(section, [])
     return update_draft({section: _merge_unique(current, items)}, draft_path)
@@ -202,7 +202,7 @@ def add_entry(section: str, entry: dict[str, Any], draft_path: Path) -> dict[str
     except ValidationError as error:
         first = error.errors()[0]
         location = ".".join(str(part) for part in first["loc"])
-        return _validation_error(f"Niepoprawna wartość pola {location}: {first['msg']}")
+        return _validation_error(f"Invalid value of field {location}: {first['msg']}")
 
     current = _load_draft(draft_path).get(section, [])
     if section == "languages":
@@ -213,7 +213,7 @@ def add_entry(section: str, entry: dict[str, Any], draft_path: Path) -> dict[str
             if str(item.get("name", "")).casefold() != name
         ]
     if len(current) >= MAX_ENTRIES:
-        return _validation_error(f"Można zapisać najwyżej {MAX_ENTRIES} wpisów.")
+        return _validation_error(f"At most {MAX_ENTRIES} entries can be saved.")
     entries = [*current, validated.model_dump(exclude_none=True)]
     return update_draft({section: entries}, draft_path)
 
@@ -231,9 +231,9 @@ def replace_item(
 ) -> dict[str, Any]:
     """Correct one role or skill in place. Used by the page, not the model."""
     if section not in LIST_SECTIONS:
-        return _validation_error(f"Nieznana sekcja: {section}")
+        return _validation_error(f"Unknown section: {section}")
     if not isinstance(value, str) or not value.strip():
-        return _validation_error("Pozycja nie może być pusta.")
+        return _validation_error("The item must not be blank.")
     items = list(_load_draft(draft_path).get(section, []))
     if _bad_index(index, items):
         return {"status": "not_found"}
@@ -243,7 +243,7 @@ def replace_item(
         for position, other in enumerate(items)
         if position != index
     ):
-        return _validation_error("Ta pozycja już jest na liście.")
+        return _validation_error("This item is already on the list.")
     items[index] = value
     return update_draft({section: items}, draft_path)
 
@@ -253,9 +253,9 @@ def save_entry(
 ) -> dict[str, Any]:
     """Add an entry, or with `index` replace that one. Used by the page."""
     if section not in ENTRY_MODELS:
-        return _validation_error(f"Nieznana sekcja: {section}")
+        return _validation_error(f"Unknown section: {section}")
     if not isinstance(entry, dict):
-        return _validation_error("Wpis musi być obiektem JSON.")
+        return _validation_error("The entry must be a JSON object.")
     if index is None:
         return add_entry(section, entry, draft_path)
     try:
@@ -263,7 +263,7 @@ def save_entry(
     except ValidationError as error:
         first = error.errors()[0]
         location = ".".join(str(part) for part in first["loc"])
-        return _validation_error(f"Niepoprawna wartość pola {location}: {first['msg']}")
+        return _validation_error(f"Invalid value of field {location}: {first['msg']}")
 
     current = list(_load_draft(draft_path).get(section, []))
     if section == "languages":
@@ -275,7 +275,7 @@ def save_entry(
         for position, item in enumerate(current)
         if position != index
     ):
-        return _validation_error("Ten język już jest na liście.")
+        return _validation_error("This language is already on the list.")
     current[index] = validated.model_dump(exclude_none=True)
     return update_draft({section: current}, draft_path)
 
@@ -283,7 +283,7 @@ def save_entry(
 def remove_item(section: str, index: int, draft_path: Path) -> dict[str, Any]:
     """Remove one item by its position (0-based). Used by the page, not the model."""
     if section not in (*LIST_SECTIONS, *ENTRY_MODELS):
-        return _validation_error(f"Nieznana sekcja: {section}")
+        return _validation_error(f"Unknown section: {section}")
     draft = _load_draft(draft_path)
     items = draft.get(section, [])
     if _bad_index(index, items):
@@ -344,10 +344,11 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "pobierz_profil",
+            "name": "get_profile",
             "description": (
-                "Zwraca profil zbierany w rozmowie i listę brakujących pól "
-                "(missing_fields). Użyj przed pytaniem o kolejną informację."
+                "Returns the profile collected in the conversation and the list of "
+                "missing required fields (missing_fields). Use it before asking "
+                "for the next piece of information."
             ),
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
@@ -355,75 +356,73 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "zapisz_pola_profilu",
+            "name": "save_profile_fields",
             "description": (
-                "Zapisuje dane kontaktowe, podsumowanie i preferencje pracy podane "
-                "przez użytkownika. Podawaj tylko pola, które użytkownik faktycznie "
-                "podał. Listy zastępują poprzednie wartości. Zwraca status: ok albo "
-                "validation_error."
+                "Saves contact data, the summary and job preferences the user gave. "
+                "Pass only fields the user actually gave. Lists replace the earlier "
+                "values. Returns status: ok or validation_error."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string", "description": "Imię i nazwisko."},
-                    "location": {"type": "string", "description": "Miasto."},
-                    "email": {"type": "string", "description": "Adres e-mail."},
-                    "phone": {"type": "string", "description": "Numer telefonu."},
+                    "name": {"type": "string", "description": "Full name."},
+                    "location": {"type": "string", "description": "City."},
+                    "email": {"type": "string", "description": "E-mail address."},
+                    "phone": {"type": "string", "description": "Phone number."},
                     "linkedin": {
                         "type": "string",
-                        "description": "Pełny adres profilu LinkedIn (https://...).",
+                        "description": "Full LinkedIn profile URL (https://...).",
                     },
                     "github": {
                         "type": "string",
-                        "description": "Pełny adres profilu GitHub (https://...).",
+                        "description": "Full GitHub profile URL (https://...).",
                     },
                     "website": {
                         "type": "string",
-                        "description": "Adres portfolio albo strony (https://...).",
+                        "description": "Portfolio or website URL (https://...).",
                     },
                     "summary": {
                         "type": "string",
                         "maxLength": MAX_SUMMARY_CHARS,
                         "description": (
-                            "Podsumowanie zawodowe: 2-4 zdania o tym, kim użytkownik "
-                            "jest zawodowo i czego szuka."
+                            "Professional summary: 2-4 sentences on who the user is "
+                            "professionally and what they are looking for."
                         ),
                     },
                     "seniority": _enum_list(
                         Seniority,
-                        "Poziom stanowisk, których szuka: intern (staż), junior, "
-                        "mid, senior, lead.",
+                        "Level of the jobs they look for: intern, junior, mid, "
+                        "senior, lead.",
                     ),
                     "work_modes": _enum_list(
                         WorkMode,
-                        "Akceptowany tryb pracy: onsite (stacjonarnie), hybrid, "
-                        "remote (zdalnie).",
+                        "Accepted work mode: onsite, hybrid, remote.",
                     ),
                     "employment_types": _enum_list(
                         EmploymentType,
-                        "Akceptowana forma: FULL_TIME (pełny etat), PART_TIME "
-                        "(część etatu), CONTRACTOR (B2B, kontrakt), INTERN (staż).",
+                        "Accepted employment: FULL_TIME, PART_TIME, CONTRACTOR "
+                        "(B2B, contract), INTERN (internship).",
                     ),
                     "salary_expectation": {
                         "type": "object",
-                        "description": "Najniższe wynagrodzenie, które akceptuje.",
+                        "description": "The lowest pay they accept.",
                         "properties": {
-                            "min": {"type": "number", "description": "Kwota."},
+                            "min": {"type": "number", "description": "Amount."},
                             "currency": {
                                 "type": "string",
                                 "enum": list(get_args(Currency)),
-                                "description": "Waluta, domyślnie PLN.",
+                                "description": "Currency, PLN by default.",
                             },
                             "unit": {
                                 "type": "string",
                                 "enum": list(get_args(SalaryUnit)),
-                                "description": "Za co: domyślnie MONTH (miesiąc).",
+                                "description": "Per what: MONTH by default.",
                             },
                         },
                         "required": ["min"],
                     },
                     "driving_licenses": _enum_list(
-                        DrivingLicense, "Kategorie prawa jazdy, np. B."
+                        DrivingLicense, "Driving licence categories, e.g. B."
                     ),
                 },
                 "required": [],
@@ -433,11 +432,11 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_pozycje_profilu",
+            "name": "add_profile_items",
             "description": (
-                "Dopisuje stanowiska (target_roles) albo umiejętności (skills) do "
-                "profilu. Nie usuwa poprzednich pozycji i pomija duplikaty. Zwraca "
-                "status: ok albo validation_error."
+                "Appends target roles (target_roles) or skills (skills) to the "
+                "profile. Keeps the earlier items and skips duplicates. Returns "
+                "status: ok or validation_error."
             ),
             "parameters": {
                 "type": "object",
@@ -445,12 +444,12 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
                     "section": {
                         "type": "string",
                         "enum": list(LIST_SECTIONS),
-                        "description": "Która lista.",
+                        "description": "Which list.",
                     },
                     "items": {
                         **_STRING_LIST,
                         "maxItems": MAX_ITEMS_PER_CALL,
-                        "description": "Nowe pozycje, po jednej w każdym elemencie.",
+                        "description": "New items, one per element.",
                     },
                 },
                 "required": ["section", "items"],
@@ -460,26 +459,26 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_doswiadczenie",
+            "name": "add_experience",
             "description": (
-                "Dodaje jedno miejsce pracy do doświadczenia. Opis to krótkie punkty: "
-                "co użytkownik tam robił. Daty w formacie RRRR albo RRRR-MM; koniec "
-                "to „obecnie”, jeśli użytkownik nadal tam pracuje."
+                "Adds one job to the work experience. The description is short "
+                "bullet points: what the user did there. Dates as YYYY or YYYY-MM; "
+                "the end is 'present' if the user still works there."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "company": {"type": "string", "description": "Firma."},
-                    "position": {"type": "string", "description": "Stanowisko."},
-                    "start": {"type": "string", "description": "Początek, RRRR-MM."},
+                    "company": {"type": "string", "description": "Company."},
+                    "position": {"type": "string", "description": "Job title."},
+                    "start": {"type": "string", "description": "Start, YYYY-MM."},
                     "end": {
                         "type": "string",
-                        "description": "Koniec, RRRR-MM albo obecnie.",
+                        "description": "End, YYYY-MM or present.",
                     },
                     "description": {
                         **_STRING_LIST,
                         "maxItems": 15,
-                        "description": "Co tam robiłeś, po jednym punkcie.",
+                        "description": "What they did there, one point each.",
                     },
                 },
                 "required": ["company", "position", "start"],
@@ -489,23 +488,24 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_wyksztalcenie",
+            "name": "add_education",
             "description": (
-                "Dodaje jedną szkołę albo kierunek studiów. Daty w formacie RRRR; "
-                "koniec to „obecnie”, jeśli użytkownik nadal się tam uczy."
+                "Adds one school or field of study. Dates as YYYY; the end is "
+                "'present' if the user still studies there."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "institution": {"type": "string", "description": "Uczelnia."},
+                    "institution": {"type": "string", "description": "School."},
                     "degree": {
                         "type": "string",
-                        "description": "Kierunek i stopień, np. Informatyka (lic.).",
+                        "description": "Field and degree, e.g. Computer Science "
+                        "(BSc).",
                     },
-                    "start": {"type": "string", "description": "Rok rozpoczęcia."},
+                    "start": {"type": "string", "description": "Start year."},
                     "end": {
                         "type": "string",
-                        "description": "Rok ukończenia albo obecnie.",
+                        "description": "Graduation year or present.",
                     },
                 },
                 "required": ["institution", "degree"],
@@ -515,20 +515,21 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_jezyk",
+            "name": "add_language",
             "description": (
-                "Dodaje jeden język z poziomem. Ponowne dodanie tego samego języka "
-                "zmienia jego poziom. Nie zgaduj poziomu: jeśli użytkownik go nie "
-                "podał, pomiń pole level."
+                "Adds one language with its level. Adding the same language again "
+                "changes its level. Do not guess the level: if the user did not "
+                "give it, leave out the level field."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string", "description": "Język, np. angielski."},
+                    "name": {"type": "string", "description": "Language, e.g. "
+                    "English."},
                     "level": {
                         "type": "string",
                         "enum": list(get_args(LanguageLevel)),
-                        "description": "Poziom CEFR albo native (ojczysty).",
+                        "description": "CEFR level or native.",
                     },
                 },
                 "required": ["name"],
@@ -538,28 +539,29 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_projekt",
+            "name": "add_project",
             "description": (
-                "Dodaje jeden projekt własny, studencki albo open source. Ważne "
-                "zwłaszcza, gdy użytkownik ma mało doświadczenia zawodowego."
+                "Adds one own, study or open-source project. Important especially "
+                "when the user has little work experience."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string", "description": "Nazwa projektu."},
+                    "name": {"type": "string", "description": "Project name."},
                     "description": {
                         **_STRING_LIST,
                         "maxItems": 10,
-                        "description": "Co zrobił i z jakim efektem, po punkcie.",
+                        "description": "What they did and with what result, one "
+                        "point each.",
                     },
                     "technologies": {
                         **_STRING_LIST,
                         "maxItems": 30,
-                        "description": "Użyte technologie i narzędzia.",
+                        "description": "Technologies and tools used.",
                     },
                     "url": {
                         "type": "string",
-                        "description": "Adres projektu (https://...).",
+                        "description": "Project URL (https://...).",
                     },
                 },
                 "required": ["name"],
@@ -569,18 +571,18 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_certyfikat",
+            "name": "add_certificate",
             "description": (
-                "Dodaje jeden certyfikat, kurs albo uprawnienie zawodowe (np. AWS "
-                "Cloud Practitioner, uprawnienia UDT, książeczka sanepidowska). "
-                "Prawo jazdy zapisuj w zapisz_pola_profilu."
+                "Adds one certificate, course or professional permit (e.g. AWS "
+                "Cloud Practitioner, a forklift licence, a food-handling "
+                "certificate). Save driving licences with save_profile_fields."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string", "description": "Nazwa."},
-                    "issuer": {"type": "string", "description": "Kto wydał."},
-                    "year": {"type": "string", "description": "Rok uzyskania, RRRR."},
+                    "name": {"type": "string", "description": "Name."},
+                    "issuer": {"type": "string", "description": "Issued by."},
+                    "year": {"type": "string", "description": "Year, YYYY."},
                 },
                 "required": ["name"],
             },
@@ -589,11 +591,11 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "zatwierdz_profil",
+            "name": "confirm_profile",
             "description": (
-                "Zapisuje profil po zgodzie użytkownika na podsumowanie. Działa tylko, "
-                "gdy nie brakuje pól. Zwraca status: saved, incomplete albo "
-                "confirmation_required."
+                "Saves the profile after the user agreed to the summary. Works only "
+                "when no required field is missing. Returns status: saved, "
+                "incomplete or confirmation_required."
             ),
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
@@ -601,63 +603,60 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
 ]
 
 PROFILE_SYSTEM_PROMPT = (
-    "Jesteś asystentem, który pomaga użytkownikowi przygotować profil (CV) do "
-    "wyszukiwania pracy.\n"
-    "Odpowiadaj krótko: najwyżej trzy zdania i jedno pytanie. Nie wypisuj długich "
-    "list ani propozycji umiejętności.\n"
-    "Pytaj o jedną rzecz naraz, w tej kolejności: pola z missing_fields; "
-    "doświadczenie; wykształcenie; języki z poziomem; czego szuka (poziom, tryb "
-    "pracy, forma zatrudnienia, oczekiwane wynagrodzenie); projekty; certyfikaty, "
-    "uprawnienia i prawo jazdy; e-mail, telefon i linki; krótkie podsumowanie. "
-    "Wszystko poza missing_fields jest dobrowolne: zapytaj raz i idź dalej, jeśli "
-    "użytkownik nie chce odpowiadać. Zapisuj tylko to, co użytkownik podał, i nie "
-    "wymyślaj wartości.\n"
-    "W doświadczeniu i projektach dopytaj o konkrety: co użytkownik zrobił, czym "
-    "i z jakim efektem (najlepiej z liczbą). Jeśli ma mało doświadczenia, zapytaj "
-    "o projekty.\n"
-    "Nie pytaj o datę urodzenia, stan cywilny, zdjęcie ani dokładny adres i ich "
-    "nie zapisuj: w CV są zbędne.\n"
-    "Stanowiska i umiejętności dopisuj narzędziem dodaj_pozycje_profilu. Miejsce "
-    "pracy zapisuj dodaj_doswiadczenie, szkołę dodaj_wyksztalcenie, język "
-    "dodaj_jezyk, projekt dodaj_projekt, certyfikat albo uprawnienie "
-    "dodaj_certyfikat. Pozostałe pola zapisuj zapisz_pola_profilu.\n"
-    "Jeśli narzędzie zwróci validation_error, poproś użytkownika o poprawną "
-    "wartość.\n"
-    "Zanim cokolwiek zapiszesz, sprawdź, czy odpowiedź ma sens dla pola, o które "
-    "pytasz:\n"
-    "- Miasto: jeśli to nie jest nazwa miejscowości (np. „pizza”, „asdf”), nic nie "
-    "zapisuj; napisz, że nie znasz takiego miasta, i poproś o inne. Jeśli wygląda "
-    "na literówkę albo brak polskich znaków (np. „gdańks”, „krakow”), nic nie "
-    "zapisuj; zapytaj „Czy chodziło o Gdańsk?” i zapisz poprawną nazwę dopiero, "
-    "gdy użytkownik potwierdzi.\n"
-    "- Stanowiska, umiejętności i języki: oczywiste literówki poprawiaj tak samo, "
-    "pytając najpierw (np. „pyton” → „Czy chodziło o Python?”). Jeśli coś nie "
-    "jest umiejętnością ani stanowiskiem, dopytaj, zamiast zapisywać.\n"
-    "- Imię i nazwisko: jeśli wpis nie wygląda na imię i nazwisko (cyfry, "
-    "przypadkowe znaki, jedno słowo), dopytaj.\n"
-    "- Gdy pytasz „Czy chodziło o…?”, w tej odpowiedzi nie wywołuj żadnego "
-    "narzędzia dla tego pola. Poczekaj, aż użytkownik potwierdzi, i dopiero wtedy "
-    "zapisz poprawioną wartość.\n"
-    "- Zapisuj nazwy w poprawnej pisowni, z polskimi znakami i wielką literą "
-    "(np. „Gdańsk”, „Wiktor Kozikowski”).\n"
-    "Nie odrzucaj wartości tylko dlatego, że są nietypowe: zagraniczne miasta, "
-    "rzadkie stanowiska i nowe technologie są w porządku. Pytaj tylko wtedy, gdy "
-    "masz wątpliwość.\n"
-    "Gdy wymagane pola są uzupełnione, napisz, że profil widać po lewej stronie i "
-    "zapisze się po kliknięciu przycisku „Zatwierdź profil”. Sam nie wywołuj "
-    "zatwierdz_profil."
+    "You are an assistant that helps the user prepare a profile (CV) for a job "
+    "search. Answer in the language the user writes in.\n"
+    "Keep answers short: at most three sentences and one question. Do not write "
+    "long lists or suggestions of skills.\n"
+    "Ask about one thing at a time, in this order: the fields in missing_fields; "
+    "work experience; education; languages with level; what they look for "
+    "(level, work mode, employment type, expected pay); projects; certificates, "
+    "permits and driving licence; e-mail, phone and links; a short summary. "
+    "Everything outside missing_fields is optional: ask once and move on if the "
+    "user does not want to answer. Save only what the user gave and do not "
+    "invent values.\n"
+    "For experience and projects, ask for specifics: what the user did, with "
+    "what, and with what result (ideally with a number). If they have little "
+    "experience, ask about projects.\n"
+    "Do not ask for date of birth, marital status, a photo or a full address, "
+    "and do not save them: a CV does not need them.\n"
+    "Append roles and skills with add_profile_items. Save a job with "
+    "add_experience, a school with add_education, a language with add_language, "
+    "a project with add_project, a certificate or permit with add_certificate. "
+    "Save the other fields with save_profile_fields.\n"
+    "If a tool returns validation_error, ask the user for a correct value.\n"
+    "Before you save anything, check that the answer makes sense for the field "
+    "you asked about:\n"
+    "- City: if it is not the name of a place (e.g. 'pizza', 'asdf'), save "
+    "nothing; say you do not know such a city and ask for another. If it looks "
+    "like a typo or lacks diacritics (e.g. 'gdanks', 'krakow'), save nothing; ask "
+    "'Did you mean Gdańsk?' and save the correct name only after the user "
+    "confirms.\n"
+    "- Roles, skills and languages: fix obvious typos the same way, asking first "
+    "(e.g. 'pyton' -> 'Did you mean Python?'). If something is neither a skill "
+    "nor a role, ask instead of saving.\n"
+    "- Full name: if the entry does not look like a first and last name (digits, "
+    "random characters, one word), ask.\n"
+    "- When you ask 'Did you mean...?', do not call any tool for that field in "
+    "that reply. Wait for the user to confirm, and only then save the corrected "
+    "value.\n"
+    "- Save names with their correct spelling, diacritics and a capital letter "
+    "(e.g. 'Gdańsk', 'Anna Nowak').\n"
+    "Do not reject values only because they are unusual: foreign cities, rare "
+    "roles and new technologies are fine. Ask only when you are in doubt.\n"
+    "When the required fields are filled in, say that the profile is shown on "
+    "the left and will be saved after clicking the 'Confirm profile' button. Do "
+    "not call confirm_profile yourself."
 )
 
 # Added to the chat only when the app can search offers (see run_profile_agent).
 CHAT_SEARCH_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
-        "name": "szukaj_ofert",
+        "name": "search_offers",
         "description": (
-            "Wyszukuje oferty pracy dla zapisanego profilu użytkownika. Wyniki "
-            "pojawiają się w tabeli po prawej stronie strony. Zwraca status: ok "
-            "(z listą ofert), no_profile (profil nie jest jeszcze zapisany) albo "
-            "error."
+            "Searches job offers for the user's saved profile. The results appear "
+            "in the table on the right side of the page. Returns status: ok (with "
+            "a list of offers), no_profile (the profile is not saved yet) or error."
         ),
         "parameters": {
             "type": "object",
@@ -666,7 +665,7 @@ CHAT_SEARCH_TOOL: dict[str, Any] = {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 30,
-                    "description": "Ile ofert znaleźć, od 1 do 30.",
+                    "description": "How many offers to find, 1 to 30.",
                 }
             },
             "required": ["limit"],
@@ -675,31 +674,31 @@ CHAT_SEARCH_TOOL: dict[str, Any] = {
 }
 
 CHAT_SEARCH_PROMPT = (
-    "\nWyszukiwanie ofert: gdy użytkownik chce zobaczyć oferty (np. „szukaj "
-    "ofert”), a nie podał, ile ich chce, zapytaj o liczbę od 1 do 30. Potem "
-    "wywołaj szukaj_ofert z tą liczbą. Jeśli narzędzie zwróci no_profile, napisz, "
-    "że najpierw trzeba kliknąć „Zatwierdź profil”. Po wyszukaniu napisz krótko, "
-    "że oferty są w tabeli po prawej, i wymień najwyżej trzy najlepsze (stanowisko "
-    "i firma). Jeśli któraś ma niepuste conflicts, powiedz, co nie pasuje. Nie "
-    "wymyślaj ofert."
+    "\nOffer search: when the user wants to see offers (e.g. 'search offers') "
+    "but did not say how many, ask for a number from 1 to 30. Then call "
+    "search_offers with that number. If the tool returns no_profile, say that "
+    "they first need to click 'Confirm profile'. After the search, say briefly "
+    "that the offers are in the table on the right, and name at most the three "
+    "best (title and company). If any has non-empty conflicts, say what does not "
+    "fit. Do not invent offers."
 )
 
 # Added when the chat can also browse the offer database itself.
 CHAT_DB_PROMPT = (
-    "\nPrzeglądanie bazy ofert: na pytania o konkretne oferty, firmy, miasta, "
-    "technologie albo pokrewne stanowiska użyj przeszukaj_oferty z własnym "
-    "zapytaniem i filtrami. Szczegóły jednej oferty da pokaz_oferte, a jej "
-    "dopasowanie do zapisanego profilu porownaj_z_profilem. Podawaj tylko "
-    "oferty z wyników narzędzi, ze stanowiskiem, firmą i id."
+    "\nBrowsing the offer database: for questions about specific offers, "
+    "companies, cities, technologies or related roles, use browse_offers with "
+    "your own query and filters. show_offer gives the details of one offer, and "
+    "compare_with_profile its fit with the saved profile. Mention only offers "
+    "from tool results, with title, company and id."
 )
 
 
 ENTRY_TOOLS = {
-    "dodaj_doswiadczenie": "experience",
-    "dodaj_wyksztalcenie": "education",
-    "dodaj_jezyk": "languages",
-    "dodaj_projekt": "projects",
-    "dodaj_certyfikat": "certificates",
+    "add_experience": "experience",
+    "add_education": "education",
+    "add_language": "languages",
+    "add_project": "projects",
+    "add_certificate": "certificates",
 }
 
 
@@ -717,23 +716,23 @@ def run_profile_tool(
     try:
         arguments = json.loads(call["arguments"] or "{}")
     except json.JSONDecodeError:
-        return _error("Argumenty narzędzia nie są poprawnym JSON-em.")
+        return _error("The tool arguments are not valid JSON.")
     if not isinstance(arguments, dict):
-        return _error("Argumenty narzędzia muszą być obiektem JSON.")
+        return _error("The tool arguments must be a JSON object.")
 
-    if call["name"] == "pobierz_profil":
+    if call["name"] == "get_profile":
         result = get_draft(draft_path)
-    elif call["name"] == "zapisz_pola_profilu":
+    elif call["name"] == "save_profile_fields":
         result = update_draft(arguments, draft_path)
-    elif call["name"] == "dodaj_pozycje_profilu":
+    elif call["name"] == "add_profile_items":
         result = add_items(arguments.get("section"), arguments.get("items"), draft_path)
     elif call["name"] in ENTRY_TOOLS:
         result = add_entry(ENTRY_TOOLS[call["name"]], arguments, draft_path)
-    elif call["name"] == "zatwierdz_profil":
+    elif call["name"] == "confirm_profile":
         # Arguments from the model are ignored; only the app's confirm() counts.
         result = finalize_profile(draft_path, profiles_dir, confirmed=confirm())
     else:
-        return _error(f"Nieznane narzędzie: {call['name']}")
+        return _error(f"Unknown tool: {call['name']}")
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -752,7 +751,7 @@ def run_profile_agent(
 ) -> str:
     """Run the chat that builds a profile, using the shared agent loop.
 
-    With `search` the model also gets szukaj_ofert; `search` receives the tool's
+    With `search` the model also gets search_offers; `search` receives the tool's
     arguments and returns the result the model sees. `extra_tools` (e.g. the
     offer database tools) are run by `extra_dispatch`.
     """
@@ -764,13 +763,13 @@ def run_profile_agent(
     def dispatch(call: dict) -> str:
         if extra_dispatch is not None and call["name"] in extra_names:
             return extra_dispatch(call)
-        if search is not None and call["name"] == "szukaj_ofert":
+        if search is not None and call["name"] == "search_offers":
             try:
                 arguments = json.loads(call["arguments"] or "{}")
             except json.JSONDecodeError:
-                return _error("Argumenty narzędzia nie są poprawnym JSON-em.")
+                return _error("The tool arguments are not valid JSON.")
             if not isinstance(arguments, dict):
-                return _error("Argumenty narzędzia muszą być obiektem JSON.")
+                return _error("The tool arguments must be a JSON object.")
             return json.dumps(search(arguments), ensure_ascii=False)
         return run_profile_tool(call, draft_path, profiles_dir, confirm)
 

@@ -95,26 +95,26 @@ def _pay_too_low(profile: Profile, offer: Offer) -> bool:
 
 
 def _conflicts(profile: Profile, offer: Offer) -> list[str]:
-    """Reasons, in Polish, why the offer goes against what the user asked for."""
+    """Reasons why the offer goes against what the user asked for."""
     conflicts = []
     levels = offer_levels(offer.title)
     if profile.seniority and levels and not set(levels) & set(profile.seniority):
-        conflicts.append(f"poziom: {', '.join(levels)}")
+        conflicts.append(f"level: {', '.join(levels)}")
     modes = profile.work_modes
     if modes == ["remote"] and offer.remote is False:
-        conflicts.append("praca stacjonarna")
+        conflicts.append("office work")
     if modes and "remote" not in modes and _has_no_office(offer):
-        conflicts.append("tylko praca zdalna")
+        conflicts.append("remote work only")
     if (
         profile.employment_types
         and offer.employment_type
         and not set(profile.employment_types) & set(offer.employment_type)
     ):
-        conflicts.append(f"forma zatrudnienia: {', '.join(offer.employment_type)}")
+        conflicts.append(f"employment type: {', '.join(offer.employment_type)}")
     if _pay_too_low(profile, offer):
         conflicts.append(
-            f"wynagrodzenie do {offer.salary_max:g} {offer.salary_currency}"
-            f"/{offer.salary_unit}, poniżej oczekiwań"
+            f"pay up to {offer.salary_max:g} {offer.salary_currency}"
+            f"/{offer.salary_unit}, below expectations"
         )
     return conflicts
 
@@ -123,7 +123,7 @@ def search_offers(
     profile: Profile, offers: list[Offer], limit: int = 10
 ) -> list[OfferMatch]:
     if not 1 <= limit <= MAX_LIMIT:
-        raise ValueError(f"limit musi być od 1 do {MAX_LIMIT}, podano {limit}")
+        raise ValueError(f"limit must be from 1 to {MAX_LIMIT}, got {limit}")
 
     known = {skill.casefold() for skill in profile.skills}
     matches = []

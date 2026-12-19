@@ -110,7 +110,7 @@ def test_offer_above_the_users_level_drops_below_a_fitting_one():
     )
 
     assert [match.offer.id for match in matches][-1] == "senior"
-    assert matches[-1].conflicts == ["poziom: senior"]
+    assert matches[-1].conflicts == ["level: senior"]
     assert matches[-1].score == pytest.approx(0.8 * 0.5)
     assert matches[0].conflicts == []
 
@@ -123,7 +123,7 @@ def test_remote_preference_decides_whether_location_counts():
     only_office = search_offers(make_profile(work_modes=["onsite"]), [office, remote])
 
     assert [match.offer.id for match in only_remote] == ["remote", "office"]
-    assert only_remote[1].conflicts == ["praca stacjonarna"]
+    assert only_remote[1].conflicts == ["office work"]
     assert [match.offer.id for match in only_office] == ["office", "remote"]
     assert only_office[1].score == pytest.approx(0.7)  # has a city, so no conflict
 
@@ -188,7 +188,7 @@ def test_limit_outside_range_is_rejected(limit):
 
 
 def test_run_tool_reports_invalid_limit_as_error(tmp_path):
-    call = {"name": "szukaj_ofert", "arguments": '{"limit": 31}'}
+    call = {"name": "search_offers", "arguments": '{"limit": 31}'}
 
     result = run_tool(call, make_profile(), [make_offer("any")], tmp_path / "s.json")
 
@@ -217,7 +217,7 @@ def test_add_to_shortlist_rejects_unknown_offer(tmp_path):
 
 
 def test_run_tool_adds_offer_and_returns_json_status(tmp_path):
-    call = {"name": "dodaj_do_listy", "arguments": '{"offer_id": "a"}'}
+    call = {"name": "add_to_shortlist", "arguments": '{"offer_id": "a"}'}
 
     result = run_tool(call, make_profile(), [make_offer("a")], tmp_path / "s.json")
 
@@ -254,7 +254,7 @@ def test_model_cannot_confirm_removal_in_arguments(tmp_path):
     path = tmp_path / "shortlist.json"
     add_to_shortlist("a", [make_offer("a")], path)
     call = {
-        "name": "usun_z_listy",
+        "name": "remove_from_shortlist",
         "arguments": '{"offer_id": "a", "confirmed": true}',
     }
 
@@ -267,7 +267,7 @@ def test_model_cannot_confirm_removal_in_arguments(tmp_path):
 def test_user_confirmation_callback_allows_removal(tmp_path):
     path = tmp_path / "shortlist.json"
     add_to_shortlist("a", [make_offer("a")], path)
-    call = {"name": "usun_z_listy", "arguments": '{"offer_id": "a"}'}
+    call = {"name": "remove_from_shortlist", "arguments": '{"offer_id": "a"}'}
 
     result = run_tool(
         call, make_profile(), [make_offer("a")], path, confirm=lambda _: True
@@ -278,7 +278,7 @@ def test_user_confirmation_callback_allows_removal(tmp_path):
 
 
 def test_search_result_contains_offer_id_for_follow_up_call(tmp_path):
-    call = {"name": "szukaj_ofert", "arguments": "{}"}
+    call = {"name": "search_offers", "arguments": "{}"}
 
     result = run_tool(call, make_profile(), [make_offer("abc123")], tmp_path / "s.json")
 

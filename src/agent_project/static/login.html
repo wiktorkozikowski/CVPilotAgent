@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CVPilot: logowanie</title>
+  <title>CVPilot: log in</title>
   <style>
     :root {
       --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5b6474;
@@ -42,12 +42,12 @@
 <body>
   <form id="login" autocomplete="on">
     <h1>CVPilot</h1>
-    <p class="lead">Zaloguj się, aby korzystać z agenta.</p>
-    <label for="username">Login</label>
+    <p class="lead">Log in to use the agent.</p>
+    <label for="username">Username</label>
     <input id="username" name="username" autocomplete="username" required autofocus>
-    <label for="password">Hasło</label>
+    <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <button id="submit" type="submit">Zaloguj</button>
+    <button id="submit" type="submit">Log in</button>
     <p id="msg" class="msg" role="alert"></p>
   </form>
   <script>
@@ -72,11 +72,11 @@
           return;
         }
         const data = await res.json().catch(() => ({}));
-        msg.textContent = data.error || "Nie udało się zalogować.";
+        msg.textContent = data.error || "Could not log in.";
         form.password.value = "";
         form.password.focus();
       } catch (e) {
-        msg.textContent = "Brak połączenia z serwerem.";
+        msg.textContent = "No connection to the server.";
       } finally {
         submit.disabled = false;
       }

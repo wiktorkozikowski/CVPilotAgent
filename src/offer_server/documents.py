@@ -196,7 +196,7 @@ def load_raw_offers(paths: list[Path]) -> list[RawOffer]:
         except json.JSONDecodeError:
             records, skipped = _json_lines(text)
         if records and isinstance(records[0], dict) and "url" not in records[0]:
-            print(f"{path}: to nie są oferty, pomijam.", flush=True)
+            print(f"{path}: not offers, skipping.", flush=True)
             continue
         for record in records:
             try:
@@ -204,7 +204,7 @@ def load_raw_offers(paths: list[Path]) -> list[RawOffer]:
             except ValidationError:
                 skipped += 1
         if skipped:
-            print(f"{path}: pominięto {skipped} uszkodzonych rekordów.", flush=True)
+            print(f"{path}: skipped {skipped} broken records.", flush=True)
     return offers
 
 

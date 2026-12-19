@@ -79,7 +79,7 @@ def test_details_do_not_carry_profile_data(offer_db) -> None:
 def test_model_gets_database_tools_only_with_a_database(offer_db) -> None:
     assert tools_for(None) == TOOLS
     names = {tool["function"]["name"] for tool in tools_for(offer_db)}
-    assert {"przeszukaj_oferty", "pokaz_oferte", "wybierz_oferty"} <= names
+    assert {"browse_offers", "show_offer", "choose_offers"} <= names
     assert len(tools_for(offer_db)) == len(TOOLS) + len(DB_TOOLS)
 
 
@@ -87,18 +87,18 @@ def test_model_gets_database_tools_only_with_a_database(offer_db) -> None:
     "arguments",
     [
         {},
-        {"zapytanie": 5},
-        {"zapytanie": "SQL", "limit": "10"},
-        {"zapytanie": "SQL", "limit": 0},
-        {"zapytanie": "SQL", "zdalnie": "tak"},
-        {"zapytanie": "SQL", "poziom": "guru"},
-        {"zapytanie": "SQL", "forma_zatrudnienia": "B2B"},
+        {"query": 5},
+        {"query": "SQL", "limit": "10"},
+        {"query": "SQL", "limit": 0},
+        {"query": "SQL", "remote": "tak"},
+        {"query": "SQL", "level": "guru"},
+        {"query": "SQL", "employment_type": "B2B"},
     ],
 )
 def test_browse_tool_validates_arguments(offer_db, tmp_path, arguments) -> None:
     result = json.loads(
         run_tool(
-            _call("przeszukaj_oferty", arguments),
+            _call("browse_offers", arguments),
             PROFILE,
             [],
             tmp_path / "s.json",
@@ -113,7 +113,7 @@ def test_seen_offers_are_skipped_and_can_be_shortlisted(offer_db, tmp_path) -> N
     shortlist = tmp_path / "s.json"
     first = json.loads(
         run_tool(
-            _call("przeszukaj_oferty", {"zapytanie": "analityk SQL", "limit": 2}),
+            _call("browse_offers", {"query": "analityk SQL", "limit": 2}),
             PROFILE,
             offers,
             shortlist,
@@ -123,7 +123,7 @@ def test_seen_offers_are_skipped_and_can_be_shortlisted(offer_db, tmp_path) -> N
     seen = [item["id"] for item in first["offers"]]
     again = json.loads(
         run_tool(
-            _call("przeszukaj_oferty", {"zapytanie": "analityk SQL"}),
+            _call("browse_offers", {"query": "analityk SQL"}),
             PROFILE,
             offers,
             shortlist,
@@ -134,7 +134,7 @@ def test_seen_offers_are_skipped_and_can_be_shortlisted(offer_db, tmp_path) -> N
 
     added = json.loads(
         run_tool(
-            _call("dodaj_do_listy", {"offer_id": seen[0]}),
+            _call("add_to_shortlist", {"offer_id": seen[0]}),
             PROFILE,
             offers,
             shortlist,
@@ -147,16 +147,16 @@ def test_seen_offers_are_skipped_and_can_be_shortlisted(offer_db, tmp_path) -> N
 def test_agent_browses_compares_and_picks(offer_db, tmp_path) -> None:
     client = MockClient(
         [
-            _reply("szukaj_ofert", {"limit": 3}),
-            _reply("przeszukaj_oferty", {"zapytanie": "Power BI", "miasto": "Kraków"}),
-            _reply("porownaj_z_profilem", {"offer_id": "justjoin:bi-krakow"}),
+            _reply("search_offers", {"limit": 3}),
+            _reply("browse_offers", {"query": "Power BI", "city": "Kraków"}),
+            _reply("compare_with_profile", {"offer_id": "justjoin:bi-krakow"}),
             _reply(
-                "wybierz_oferty",
+                "choose_offers",
                 {
-                    "oferty": [
-                        {"offer_id": "justjoin:bi-krakow", "powod": "SQL i Power BI."},
-                        {"offer_id": "justjoin:zmyslona", "powod": "?"},
-                        {"offer_id": "justjoin:bi-krakow", "powod": "drugi raz"},
+                    "offers": [
+                        {"offer_id": "justjoin:bi-krakow", "reason": "SQL i Power BI."},
+                        {"offer_id": "justjoin:zmyslona", "reason": "?"},
+                        {"offer_id": "justjoin:bi-krakow", "reason": "drugi raz"},
                     ]
                 },
             ),
@@ -168,7 +168,7 @@ def test_agent_browses_compares_and_picks(offer_db, tmp_path) -> None:
 
     answer = run_agent(
         client,
-        [{"role": "user", "content": "Znajdź oferty"}],
+        [{"role": "user", "content": "Find offers"}],
         PROFILE,
         [],
         trace,
@@ -193,13 +193,13 @@ def test_agent_browses_compares_and_picks(offer_db, tmp_path) -> None:
 def test_model_that_skips_the_choice_is_reminded_once(offer_db, tmp_path) -> None:
     client = MockClient(
         [
-            _reply("szukaj_ofert", {"limit": 2}),
+            _reply("search_offers", {"limit": 2}),
             _reply(text="Oto oferty."),
             _reply(
-                "wybierz_oferty",
-                {"oferty": [{"offer_id": "justjoin:bi-krakow", "powod": "SQL."}]},
+                "choose_offers",
+                {"offers": [{"offer_id": "justjoin:bi-krakow", "reason": "SQL."}]},
             ),
-            _reply(text="Wybrałem jedną."),
+            _reply(text="I chose one."),
         ]
     )
     messages = [{"role": "user", "content": "Wybierz oferty"}]
@@ -216,7 +216,7 @@ def test_model_that_skips_the_choice_is_reminded_once(offer_db, tmp_path) -> Non
         picks=picks,
     )
 
-    assert answer == "Wybrałem jedną."
+    assert answer == "I chose one."
     assert [pick["offer_id"] for pick in picks] == ["justjoin:bi-krakow"]
     assert sum(m["content"] == PICK_REMINDER for m in messages) == 1
 
@@ -256,7 +256,7 @@ def test_years_asked_in_the_text_count_as_a_level_conflict() -> None:
 
     assert db.get("justjoin:python-exp") is not None
     assert db.level_problems(junior, "justjoin:python-exp") == [
-        "wymaga 4+ lat doświadczenia"
+        "requires 4+ years of experience"
     ]
     assert db.level_problems(junior, "justjoin:python-junior") == []
     assert db.level_problems(junior, "justjoin:old-firm") == []
@@ -271,11 +271,11 @@ def test_years_asked_in_the_text_count_as_a_level_conflict() -> None:
     result = json.loads(
         run_tool(
             _call(
-                "wybierz_oferty",
+                "choose_offers",
                 {
-                    "oferty": [
-                        {"offer_id": "justjoin:python-exp", "powod": "?"},
-                        {"offer_id": "justjoin:python-junior", "powod": "Python."},
+                    "offers": [
+                        {"offer_id": "justjoin:python-exp", "reason": "?"},
+                        {"offer_id": "justjoin:python-junior", "reason": "Python."},
                     ]
                 },
             ),
@@ -299,7 +299,7 @@ def test_years_of_experience_come_from_job_dates() -> None:
         {
             **PROFILE.model_dump(),
             "experience": [
-                {"company": "A", "position": "IT", "start": "2024-01", "end": "obecnie"}
+                {"company": "A", "position": "IT", "start": "2024-01", "end": "present"}
             ],
         }
     )
@@ -329,7 +329,7 @@ def test_the_sites_level_tag_wins_over_the_title() -> None:
     )
     junior = Profile.model_validate({**PROFILE.model_dump(), "seniority": ["junior"]})
 
-    assert db.level_problems(junior, "justjoin:junior-mid") == ["poziom: mid"]
+    assert db.level_problems(junior, "justjoin:junior-mid") == ["level: mid"]
     assert db.level_problems(junior, "justjoin:plain") == []
     ranked = [m.offer.id for m in db.match_profile(junior, 5)]
     assert ranked == ["justjoin:plain"]

@@ -10,6 +10,8 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from pydantic import create_model
 
+from agent_project.agent import MAX_RUN_COST_USD
+from agent_project.llm import bounded_run
 from agent_project.profile_tools import ProfileDraft
 
 IMAGE = "python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
@@ -96,6 +98,7 @@ def sandbox(base, fields):
     return json.loads(result.stdout)
 
 
+@bounded_run
 def preview(client, encoded, draft):
     pages = document_pages(encoded)
     messages = [
@@ -120,6 +123,8 @@ def preview(client, encoded, draft):
         },
     ]
     reply = client.complete(messages, [TOOL])
+    if (reply.get("usage", {}).get("cost") or 0) > MAX_RUN_COST_USD:
+        raise ValueError("CV analysis cost limit exceeded.")
     calls = reply["tool_calls"]
     if not calls:
         return {"decision": "ask_user", "changes": {}, "conflicts": {}}

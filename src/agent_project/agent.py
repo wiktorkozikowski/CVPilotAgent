@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from agent_project.llm import MAX_STEPS, bounded_run
 from agent_project.matching import search_offers
 from agent_project.models import Offer, OfferMatch, Profile
 from agent_project.offer_db import LEVELS, MAX_QUERY_CHARS, OfferDB
@@ -10,9 +11,8 @@ from agent_project.shortlist import add_to_shortlist, remove_from_shortlist
 from agent_project.tracing import append_trace
 
 MAX_RUN_COST_USD = 0.10
-MAX_STEPS = 24
 # The model sees this much of each offer's requirements; the rest stays for CVs.
-# Short, because szukaj_ofert hands it up to 100 candidates at once.
+# Short, because search_offers hands it up to 100 candidates at once.
 REQUIREMENTS_FOR_MODEL = 250
 # Fields of a ranked offer the model gets; the link and source are left out.
 OFFER_FIELDS_FOR_MODEL = {
@@ -38,15 +38,13 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "szukaj_ofert",
+            "name": "search_offers",
             "description": (
-                "Zwraca kandydatów: oferty pasujące do profilu użytkownika, od "
-                "najlepiej dopasowanych według rankingu w kodzie (score). Pole "
-                "matched_skills to umiejętności z profilu, które oferta wymienia; "
-                "conflicts wymienia, co w ofercie "
-                "nie zgadza się z preferencjami użytkownika (poziom, tryb pracy, "
-                "forma zatrudnienia, wynagrodzenie). Użyj, gdy użytkownik chce "
-                "zobaczyć oferty pracy."
+                "Returns candidates: offers that fit the user's profile, best first "
+                "by the code ranking (score). matched_skills lists the profile's "
+                "skills the offer names; conflicts lists what in the offer goes "
+                "against the user's preferences (level, work mode, employment "
+                "type, pay). Use it when the user wants to see job offers."
             ),
             "parameters": {
                 "type": "object",
@@ -54,7 +52,8 @@ TOOLS: list[dict[str, Any]] = [
                     "limit": {
                         "type": "integer",
                         "description": (
-                            "Ilu kandydatów zwrócić, od 1 do 100. Domyślnie 10."
+                            "How many candidates to return, from 1 to 100. "
+                            "Default 10."
                         ),
                     }
                 },
@@ -65,17 +64,18 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "dodaj_do_listy",
+            "name": "add_to_shortlist",
             "description": (
-                "Dodaje ofertę do listy wybranych ofert. Podaj id oferty z wyników "
-                "szukaj_ofert. Zwraca status: added, already_exists albo not_found."
+                "Adds an offer to the shortlist. Give the id of an offer from the "
+                "search_offers results. Returns status: added, already_exists or "
+                "not_found."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "offer_id": {
                         "type": "string",
-                        "description": "Id oferty z wyników szukaj_ofert.",
+                        "description": "Offer id from the search_offers results.",
                     }
                 },
                 "required": ["offer_id"],
@@ -85,10 +85,10 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "usun_z_listy",
+            "name": "remove_from_shortlist",
             "description": (
-                "Usuwa ofertę z listy wybranych. Działa tylko po potwierdzeniu "
-                "przez użytkownika. Zwraca status: removed, not_found albo "
+                "Removes an offer from the shortlist. Works only after the user "
+                "confirms. Returns status: removed, not_found or "
                 "confirmation_required."
             ),
             "parameters": {
@@ -96,7 +96,7 @@ TOOLS: list[dict[str, Any]] = [
                 "properties": {
                     "offer_id": {
                         "type": "string",
-                        "description": "Id oferty z listy wybranych.",
+                        "description": "Offer id from the shortlist.",
                     }
                 },
                 "required": ["offer_id"],
@@ -111,61 +111,61 @@ DB_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "przeszukaj_oferty",
+            "name": "browse_offers",
             "description": (
-                "Przeszukuje całą bazę ofert po znaczeniu Twojego zapytania (np. "
-                "„analityk danych SQL Power BI”, „obsługa klienta po angielsku”). "
-                "Użyj, by znaleźć oferty, których szukaj_ofert nie pokazał: inne "
-                "nazwy stanowisk, pokrewne role, konkretne umiejętności. Zwraca "
-                "krótkie opisy ofert z polem similarity (0-1, wyżej = bliżej "
-                "zapytania), years_required (lata doświadczenia z treści, jeśli "
-                "podane) i conflicts. Oferty powyżej poziomu użytkownika są "
-                "pomijane."
+                "Searches the whole offer database by the meaning of your query "
+                "(e.g. 'data analyst SQL Power BI', 'customer service in "
+                "English'). Use it to find offers search_offers did not show: other "
+                "job titles, related roles, specific skills. Returns short offer "
+                "summaries with similarity (0-1, higher = closer to the query), "
+                "years_required (years of experience from the text, if stated) and "
+                "conflicts. Offers above the user's level are left out."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "zapytanie": {
+                    "query": {
                         "type": "string",
-                        "description": f"Czego szukać, do {MAX_QUERY_CHARS} znaków.",
+                        "description": f"What to look for, up to {MAX_QUERY_CHARS} "
+                        "characters.",
                     },
-                    "miasto": {
+                    "city": {
                         "type": "string",
-                        "description": "Tylko oferty z tego miasta.",
+                        "description": "Only offers in this city.",
                     },
-                    "zdalnie": {
+                    "remote": {
                         "type": "boolean",
-                        "description": "true: tylko zdalna; false: tylko z biurem.",
+                        "description": "true: remote only; false: office only.",
                     },
-                    "poziom": {"type": "string", "enum": list(LEVELS)},
-                    "forma_zatrudnienia": {
+                    "level": {"type": "string", "enum": list(LEVELS)},
+                    "employment_type": {
                         "type": "string",
                         "enum": ["FULL_TIME", "PART_TIME", "CONTRACTOR", "INTERN"],
                     },
-                    "pomin_widziane": {
+                    "skip_seen": {
                         "type": "boolean",
                         "description": (
-                            "true: pomija oferty, które już widziałeś w tej "
-                            "rozmowie. Domyślnie true."
+                            "true: leaves out offers you have already seen in this "
+                            "conversation. Default true."
                         ),
                     },
                     "limit": {
                         "type": "integer",
-                        "description": "Ile ofert zwrócić, od 1 do 30. Domyślnie 10.",
+                        "description": "How many offers to return, 1 to 30. "
+                        "Default 10.",
                     },
                 },
-                "required": ["zapytanie"],
+                "required": ["query"],
             },
         },
     },
     {
         "type": "function",
         "function": {
-            "name": "pokaz_oferte",
+            "name": "show_offer",
             "description": (
-                "Zwraca jedną ofertę w całości: wymagania, obowiązki, link, "
-                "wynagrodzenie i termin ważności. Użyj, gdy krótki opis nie "
-                "wystarcza do oceny."
+                "Returns one offer in full: requirements, duties, link, pay and "
+                "expiry date. Use it when the short summary is not enough."
             ),
             "parameters": {
                 "type": "object",
@@ -177,11 +177,11 @@ DB_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "porownaj_z_profilem",
+            "name": "compare_with_profile",
             "description": (
-                "Porównuje jedną ofertę z profilem użytkownika: które jego "
-                "umiejętności oferta wymienia, których nie, czy tytuł pasuje do "
-                "szukanych stanowisk i co jest niezgodne z preferencjami."
+                "Compares one offer with the user's profile: which of their skills "
+                "the offer names and which not, whether the title fits the target "
+                "roles and what goes against their preferences."
             ),
             "parameters": {
                 "type": "object",
@@ -193,41 +193,40 @@ DB_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "wybierz_oferty",
+            "name": "choose_offers",
             "description": (
-                "Zapisuje Twój wybór: oferty naprawdę dobrze dopasowane do "
-                "profilu, od najlepszej, każdą z krótkim powodem. Tylko te oferty "
-                "zobaczy użytkownik. Pusta lista oznacza, że dobrych dopasowań "
-                "nie ma. Wywołaj raz, na końcu; kolejne wywołanie zastępuje "
-                "poprzednie. "
-                "Oferty powyżej poziomu użytkownika (tytuł albo wymagane lata "
-                "doświadczenia) są odrzucane (refused). Zwraca status ok, "
-                "zapisane id (chosen), odrzucone z powodem (refused) i id, "
-                "których nie ma w bazie (unknown)."
+                "Saves your choice: the offers that really fit the profile, best "
+                "first, each with a short reason. The user sees only these offers. "
+                "An empty list means there are no good matches. Call it once, at "
+                "the end; a later call replaces the earlier one. Offers above the "
+                "user's level (by title or required years of experience) are "
+                "refused. Returns status ok, the saved ids (chosen), the refused "
+                "ones with a reason (refused) and ids not in the database "
+                "(unknown)."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "oferty": {
+                    "offers": {
                         "type": "array",
                         "maxItems": MAX_PICKS,
                         "items": {
                             "type": "object",
                             "properties": {
                                 "offer_id": {"type": "string"},
-                                "powod": {
+                                "reason": {
                                     "type": "string",
                                     "description": (
-                                        "Co pasuje i czego brakuje, jedno "
-                                        "krótkie zdanie."
+                                        "What fits and what is missing, one short "
+                                        "sentence."
                                     ),
                                 },
                             },
-                            "required": ["offer_id", "powod"],
+                            "required": ["offer_id", "reason"],
                         },
                     }
                 },
-                "required": ["oferty"],
+                "required": ["offers"],
             },
         },
     },
@@ -235,62 +234,64 @@ DB_TOOLS: list[dict[str, Any]] = [
 DB_TOOL_NAMES = {tool["function"]["name"] for tool in DB_TOOLS}
 
 SYSTEM_PROMPT = (
-    "Jesteś asystentem, który pomaga znaleźć pracę. "
-    "Twoim celem jest pokazanie użytkownikowi ofert pasujących do jego "
-    "umiejętności i, na jego prośbę, dodanie wybranych ofert do listy.\n"
-    "Używaj narzędzia szukaj_ofert. Do listy dodawaj tylko oferty z wyników "
-    "szukaj_ofert, używając ich id. Nie wymyślaj ofert, firm, linków ani id. "
-    "Opieraj się tylko na wynikach narzędzi.\n"
-    "Jeśli dodanie zwróci already_exists albo not_found, nie powtarzaj tego "
-    "samego wywołania. Wybierz inną ofertę albo poinformuj użytkownika.\n"
-    "Usunięcie z listy wymaga zgody użytkownika. Jeśli usun_z_listy zwróci "
-    "confirmation_required, napisz, że oferta nie została usunięta.\n"
-    "Jeśli oferta ma niepuste conflicts, napisz przy niej, co nie pasuje do "
-    "preferencji użytkownika.\n"
-    "Gdy wyniki są gotowe, podsumuj je krótko w kilku punktach i zakończ."
+    "You are an assistant that helps people find a job. Your goal is to show the "
+    "user offers that fit their skills and, when they ask, to add chosen offers "
+    "to their shortlist.\n"
+    "Use the search_offers tool. Add to the shortlist only offers from the "
+    "search_offers results, by their id. Do not invent offers, companies, links "
+    "or ids. Rely only on tool results.\n"
+    "If adding returns already_exists or not_found, do not repeat the same call. "
+    "Choose another offer or tell the user.\n"
+    "Removing from the shortlist needs the user's consent. If "
+    "remove_from_shortlist returns confirmation_required, say that the offer was "
+    "not removed.\n"
+    "If an offer has non-empty conflicts, say next to it what does not fit the "
+    "user's preferences.\n"
+    "Independent tool calls may be requested together in one reply.\n"
+    "When the results are ready, summarise them briefly in a few points and stop."
 )
 
 # The prompt when the model can browse the offer database: it looks around and
 # makes the choice itself, so it must not stop after the first ranking.
 DB_SYSTEM_PROMPT = (
-    "Jesteś asystentem, który pomaga znaleźć pracę. Z kandydatów wybranych "
-    "przez ranking wybierasz oferty, które naprawdę dobrze pasują do profilu "
-    "użytkownika. Użytkownik zobaczy tylko Twój wybór.\n"
-    "Pracuj w krokach:\n"
-    "1. szukaj_ofert z limitem 100: kandydaci z całej bazy, od najlepiej "
-    "dopasowanych według rankingu. Ranking patrzy na podobieństwo treści, więc "
-    "wysoki score nie oznacza, że użytkownik spełnia wymagania.\n"
-    "2. Przejrzyj kandydatów. Dla obiecujących, co do których masz wątpliwości, "
-    "użyj porownaj_z_profilem albo pokaz_oferte. Niezależne wywołania (np. kilka "
-    "porownaj_z_profilem) zlecaj razem w jednym kroku.\n"
-    "3. Opcjonalnie przeszukaj_oferty, gdy wśród kandydatów brakuje ról "
-    "pokrewnych do szukanych stanowisk.\n"
-    "4. wybierz_oferty: tylko oferty dobrze dopasowane, od najlepszej, "
-    "najwyżej tyle, ile prosi użytkownik, każda z krótkim powodem.\n"
-    "Oferta jest dobrze dopasowana, gdy: stanowisko odpowiada temu, czego "
-    "szuka użytkownik; użytkownik ma większość kluczowych wymagań (sprawdź "
-    "matched_skills i wymagania); poziom i wymagane lata doświadczenia pasują "
-    "do profilu; lokalizacja albo praca zdalna pasuje. Jeśli oferta wymaga "
-    "wielu technologii, których użytkownik nie zna, albo jest dla kogoś "
-    "z większym doświadczeniem, nie wybieraj jej, nawet przy wysokim score.\n"
-    "Lepiej mniej ofert niż słabe. Jeśli dobrych jest mniej, niż prosi "
-    "użytkownik, wybierz mniej. Jeśli nie ma żadnej, wywołaj wybierz_oferty "
-    "z pustą listą i napisz, że nie znalazłeś dobrych dopasowań i dlaczego "
-    "(np. czego najczęściej brakuje).\n"
-    "5. Krótkie podsumowanie, bez wypisywania wszystkich ofert, bo tabela je "
-    "pokazuje.\n"
-    f"Nie kończ przed wywołaniem wybierz_oferty. Masz najwyżej {MAX_STEPS} "
-    "kroków. Używaj tylko id z wyników narzędzi; nie wymyślaj ofert, firm ani "
-    "linków. Do listy wybranych (dodaj_do_listy) dodawaj tylko na prośbę "
-    "użytkownika. Usunięcie z listy wymaga zgody użytkownika: jeśli "
-    "usun_z_listy zwróci confirmation_required, napisz, że oferta nie została "
-    "usunięta."
+    "You are an assistant that helps people find a job. From the candidates the "
+    "ranking picked, you choose the offers that really fit the user's profile. "
+    "The user sees only your choice.\n"
+    "Work in steps:\n"
+    "1. search_offers with limit 100: candidates from the whole database, best "
+    "first by the ranking. The ranking looks at similarity of content, so a high "
+    "score does not mean the user meets the requirements.\n"
+    "2. Review the candidates. For promising ones you are unsure about, use "
+    "compare_with_profile or show_offer. Request independent calls (e.g. several "
+    "compare_with_profile) together in one step.\n"
+    "3. Optionally browse_offers, when roles related to the target roles are "
+    "missing among the candidates.\n"
+    "4. choose_offers: only well-fitting offers, best first, at most as many as "
+    "the user asks for, each with a short reason.\n"
+    "An offer fits well when: the role matches what the user is looking for; the "
+    "user has most key requirements (check matched_skills and the requirements); "
+    "the level and required years of experience fit the profile; the location or "
+    "remote work fits. If an offer needs many technologies the user does not "
+    "know, or is for someone with more experience, do not choose it, even with a "
+    "high score.\n"
+    "Fewer offers are better than weak ones. If there are fewer good ones than the "
+    "user asks for, choose fewer. If there are none, call choose_offers with an "
+    "empty list and say that you found no good matches and why (e.g. what is "
+    "missing most often).\n"
+    "5. A short summary, without listing all offers, because the table shows "
+    "them.\n"
+    f"Do not finish before calling choose_offers. You have at most {MAX_STEPS} "
+    "steps. Use only ids from tool results; do not invent offers, companies or "
+    "links. Add to the shortlist (add_to_shortlist) only when the user asks. "
+    "Removing from the shortlist needs the user's consent: if "
+    "remove_from_shortlist returns confirmation_required, say that the offer was "
+    "not removed."
 )
 # Sent once by the app when the model wants to finish without a choice.
 PICK_REMINDER = (
-    "Nie zapisałeś jeszcze wyboru. Wywołaj teraz wybierz_oferty z ofertami, "
-    "które naprawdę dobrze pasują (z powodem przy każdej), albo z pustą listą, "
-    "jeśli takich nie ma, a potem krótko podsumuj."
+    "You have not saved a choice yet. Call choose_offers now with the offers that "
+    "really fit (with a reason for each), or with an empty list if there are "
+    "none, then summarise briefly."
 )
 
 
@@ -342,29 +343,29 @@ def _browse(
     offers: list[Offer],
     db: OfferDB,
 ) -> str:
-    query = arguments.get("zapytanie")
+    query = arguments.get("query")
     limit = arguments.get("limit", 10)
-    city = arguments.get("miasto")
-    remote = arguments.get("zdalnie")
-    skip_seen = arguments.get("pomin_widziane", True)
+    city = arguments.get("city")
+    remote = arguments.get("remote")
+    skip_seen = arguments.get("skip_seen", True)
     if not isinstance(query, str):
-        return _error("zapytanie musi być tekstem.")
+        return _error("query must be text.")
     if isinstance(limit, bool) or not isinstance(limit, int):
-        return _error("limit musi być liczbą całkowitą od 1 do 30.")
+        return _error("limit must be an integer from 1 to 30.")
     if city is not None and not isinstance(city, str):
-        return _error("miasto musi być tekstem.")
+        return _error("city must be text.")
     if remote is not None and not isinstance(remote, bool):
-        return _error("zdalnie musi być true albo false.")
+        return _error("remote must be true or false.")
     if not isinstance(skip_seen, bool):
-        return _error("pomin_widziane musi być true albo false.")
+        return _error("skip_seen must be true or false.")
     try:
         found = db.browse(
             query,
             limit=limit,
             city=city or None,
             remote=remote,
-            level=arguments.get("poziom"),
-            employment_type=arguments.get("forma_zatrudnienia"),
+            level=arguments.get("level"),
+            employment_type=arguments.get("employment_type"),
             exclude={offer.id for offer in offers} if skip_seen else None,
             profile=profile,
         )
@@ -385,18 +386,18 @@ def _pick(
     """Save the model's choice. Offers above the user's level (by the site's
     tag, the title or the years they ask for) are refused, so the table never
     shows them."""
-    items = arguments.get("oferty")
+    items = arguments.get("offers")
     if not isinstance(items, list) or len(items) > MAX_PICKS:
-        return _error(f"oferty musi być listą do {MAX_PICKS} pozycji.")
+        return _error(f"offers must be a list of up to {MAX_PICKS} items.")
     chosen: list[dict[str, str]] = []
     unknown: list[str] = []
     refused: list[dict[str, Any]] = []
     for item in items:
         if not isinstance(item, dict):
-            return _error("Każda pozycja to obiekt z offer_id i powod.")
-        offer_id, reason = item.get("offer_id"), item.get("powod")
+            return _error("Each item is an object with offer_id and reason.")
+        offer_id, reason = item.get("offer_id"), item.get("reason")
         if not isinstance(offer_id, str) or not isinstance(reason, str):
-            return _error("offer_id i powod muszą być tekstem.")
+            return _error("offer_id and reason must be text.")
         problems = db.level_problems(profile, offer_id) if profile else []
         if db.get(offer_id) is None:
             unknown.append(offer_id)
@@ -423,18 +424,18 @@ def _run_db_tool(
     db: OfferDB,
     picks: list[dict[str, str]] | None,
 ) -> str:
-    if name == "przeszukaj_oferty":
+    if name == "browse_offers":
         return _browse(arguments, profile, offers, db)
-    if name == "wybierz_oferty":
+    if name == "choose_offers":
         return _pick(arguments, profile, offers, db, picks)
 
     offer_id = arguments.get("offer_id")
     if not isinstance(offer_id, str) or not offer_id:
-        return _error("offer_id musi być niepustym tekstem.")
-    if name == "pokaz_oferte":
+        return _error("offer_id must be non-empty text.")
+    if name == "show_offer":
         result = db.details(offer_id)
     elif profile is None:
-        return _status("no_profile", message="Profil nie jest zapisany.")
+        return _status("no_profile", message="The profile is not saved.")
     else:
         result = db.compare(profile, offer_id)
     if result is None:
@@ -456,19 +457,19 @@ def run_tool(
     """Check one model request in Python, then run the matching function.
 
     Offers the model sees (from `search` or `db`) are appended to `offers`, so a
-    later dodaj_do_listy can find them. wybierz_oferty fills `picks`.
+    later add_to_shortlist can find them. choose_offers fills `picks`.
     """
     try:
         arguments = json.loads(call["arguments"] or "{}")
     except json.JSONDecodeError:
-        return _error("Argumenty narzędzia nie są poprawnym JSON-em.")
+        return _error("The tool arguments are not valid JSON.")
     if not isinstance(arguments, dict):
-        return _error("Argumenty narzędzia muszą być obiektem JSON.")
+        return _error("The tool arguments must be a JSON object.")
 
-    if call["name"] == "szukaj_ofert":
+    if call["name"] == "search_offers":
         limit = arguments.get("limit", 10)
         if isinstance(limit, bool) or not isinstance(limit, int):
-            return _error("limit musi być liczbą całkowitą od 1 do 100.")
+            return _error("limit must be an integer from 1 to 100.")
         try:
             if search is not None:
                 matches = search(profile, limit)
@@ -488,27 +489,28 @@ def run_tool(
     if db is not None and call["name"] in DB_TOOL_NAMES:
         return _run_db_tool(call["name"], arguments, profile, offers, db, picks)
 
-    if call["name"] == "dodaj_do_listy":
+    if call["name"] == "add_to_shortlist":
         offer_id = arguments.get("offer_id")
         if not isinstance(offer_id, str) or not offer_id:
-            return _error("offer_id musi być niepustym tekstem.")
+            return _error("offer_id must be non-empty text.")
         _remember(offers, db, offer_id)
         result = add_to_shortlist(offer_id, offers, shortlist_path)
         return result.model_dump_json()
 
-    if call["name"] == "usun_z_listy":
+    if call["name"] == "remove_from_shortlist":
         offer_id = arguments.get("offer_id")
         if not isinstance(offer_id, str) or not offer_id:
-            return _error("offer_id musi być niepustym tekstem.")
+            return _error("offer_id must be non-empty text.")
         # Confirmation comes from the application (e.g. a user prompt), never from
         # the model's arguments, so a "confirmed" field from the model is ignored.
         confirmed = confirm(offer_id)
         result = remove_from_shortlist(offer_id, shortlist_path, confirmed=confirmed)
         return result.model_dump_json()
 
-    return _error(f"Nieznane narzędzie: {call['name']}")
+    return _error(f"Unknown tool: {call['name']}")
 
 
+@bounded_run
 def run_agent(
     client,
     messages,
@@ -528,7 +530,7 @@ def run_agent(
     """Run the model loop. `tools` and `dispatch` let other flows reuse this loop.
 
     With `db` the model also gets the tools that browse the offer database.
-    With `picks` as well, a model that wants to finish before wybierz_oferty is
+    With `picks` as well, a model that wants to finish before choose_offers is
     reminded once (the reminder costs one of the `max_steps`). All tool calls of
     one reply run in that step, in order.
     """
@@ -536,6 +538,7 @@ def run_agent(
     remind = db is not None and picks is not None and tools is None
     picked = False
     spent_usd = 0.0
+    max_steps = min(max_steps, MAX_STEPS)
     for step in range(1, max_steps + 1):
         reply = client.complete(messages, active_tools)
         spent_usd += reply["usage"].get("cost") or 0.0
@@ -561,8 +564,8 @@ def run_agent(
                 {"step": step, "spent_usd": spent_usd, "limit_usd": max_cost_usd},
             )
             raise RuntimeError(
-                f"Przekroczono limit kosztu uruchomienia: {spent_usd:.6g} USD "
-                f"z {max_cost_usd:.6g} USD"
+                f"Run cost limit exceeded: {spent_usd:.6g} USD "
+                f"of {max_cost_usd:.6g} USD"
             )
 
         if not reply["tool_calls"]:
@@ -577,7 +580,7 @@ def run_agent(
             return reply["text"]
 
         calls = reply["tool_calls"]
-        picked = picked or any(call["name"] == "wybierz_oferty" for call in calls)
+        picked = picked or any(call["name"] == "choose_offers" for call in calls)
         messages.append(
             {
                 "role": "assistant",
@@ -619,4 +622,5 @@ def run_agent(
                 {"role": "tool", "tool_call_id": call["id"], "content": result}
             )
 
-    raise RuntimeError("Osiągnięto limit kroków")
+    append_trace(trace_path, "step_limit", {"max_steps": max_steps})
+    raise RuntimeError(f"Step limit reached ({max_steps} model steps)")

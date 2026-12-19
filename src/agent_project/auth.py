@@ -63,11 +63,11 @@ class Account:
     def create(cls, username: str, password: str) -> "Account":
         username = username.strip()
         if not username:
-            raise ValueError("Login nie może być pusty.")
+            raise ValueError("The username must not be empty.")
         if not MIN_PASSWORD_CHARS <= len(password) <= MAX_PASSWORD_CHARS:
             raise ValueError(
-                f"Hasło musi mieć od {MIN_PASSWORD_CHARS} do "
-                f"{MAX_PASSWORD_CHARS} znaków."
+                f"The password must have {MIN_PASSWORD_CHARS} to "
+                f"{MAX_PASSWORD_CHARS} characters."
             )
         salt = secrets.token_bytes(16)
         return cls(username, salt, _hash(password, salt, **SCRYPT))
@@ -112,7 +112,7 @@ class Account:
 class LockedOut(Exception):
     def __init__(self, seconds: int) -> None:
         minutes = seconds // 60 + 1
-        super().__init__(f"Za dużo nieudanych prób. Spróbuj za {minutes} min.")
+        super().__init__(f"Too many failed attempts. Try again in {minutes} min.")
         self.seconds = seconds
 
 
@@ -181,25 +181,25 @@ class Auth:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Zakłada jedyne konto aplikacji albo zmienia jego hasło."
+        description="Create the app's only account or change its password."
     )
     parser.add_argument("--file", type=Path, default=account_path())
-    parser.add_argument("--user", help="login (bez tej opcji program zapyta)")
+    parser.add_argument("--user", help="username (without it the program asks)")
     args = parser.parse_args()
 
     if args.file.exists():
-        print(f"Konto już istnieje ({args.file}); nowe dane je zastąpią.")
-    username = args.user or input("Login: ")
-    password = getpass.getpass("Hasło: ")
-    if getpass.getpass("Powtórz hasło: ") != password:
-        sys.exit("Hasła się różnią, nic nie zapisano.")
+        print(f"The account exists ({args.file}); the new details replace it.")
+    username = args.user or input("Username: ")
+    password = getpass.getpass("Password: ")
+    if getpass.getpass("Repeat password: ") != password:
+        sys.exit("The passwords differ, nothing saved.")
     try:
         account = Account.create(username, password)
     except ValueError as error:
         sys.exit(str(error))
     account.save(args.file)
-    print(f"Zapisano konto {account.username} w {args.file}.")
-    print("Działająca aplikacja wczyta je po restarcie.")
+    print(f"Saved account {account.username} in {args.file}.")
+    print("A running app loads it after a restart.")
 
 
 if __name__ == "__main__":

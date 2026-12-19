@@ -15,14 +15,14 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 EVIDENCE_DIR = ROOT_DIR / "evidence"
 
-SEARCH_TEXT = "Pokaż oferty pasujące do mojego profilu."
+SEARCH_TEXT = "Show offers that match my profile."
 SCENARIOS = [
     # (trace file, user message, extra run_agent arguments)
     ("live_success.jsonl", SEARCH_TEXT, {}),
     (
         "live_observation_changes_plan.jsonl",
-        "Dodaj do listy ofertę offer-001. Potem spróbuj dodać tę samą ofertę "
-        "jeszcze raz i, jeśli to potrzebne, dodaj inną pasującą ofertę.",
+        "Add offer-001 to my shortlist. Try adding it again "
+        "and add another matching offer if necessary.",
         {},
     ),
     # A deliberately tiny budget: the run must stop with a clear error.
@@ -56,7 +56,7 @@ def main() -> None:
                 )
                 outcome = f"ok: {answer[:80]!r}"
             except RuntimeError as error:
-                outcome = f"zatrzymany: {error}"
+                outcome = f"stopped: {error}"
             print(f"{file_name}: {outcome}")
 
 

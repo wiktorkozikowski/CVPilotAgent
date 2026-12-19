@@ -20,7 +20,7 @@ def test_agent_finds_offers(tmp_path) -> None:
                 "tool_calls": [
                     {
                         "id": "call_1",
-                        "name": "szukaj_ofert",
+                        "name": "search_offers",
                         "arguments": '{"limit": 2}',
                     }
                 ],
@@ -28,7 +28,7 @@ def test_agent_finds_offers(tmp_path) -> None:
                 "latency_ms": 0,
             },
             {
-                "text": "Znalazłem 2 oferty.",
+                "text": "I found 2 offers.",
                 "tool_calls": [],
                 "usage": {},
                 "latency_ms": 0,
@@ -37,13 +37,13 @@ def test_agent_finds_offers(tmp_path) -> None:
     )
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": "Pokaż oferty pasujące do mojego profilu."},
+        {"role": "user", "content": "Show offers that fit my profile."},
     ]
     trace_path = tmp_path / "trace.jsonl"
 
     answer = run_agent(client, messages, profile, offers, trace_path)
 
-    assert answer == "Znalazłem 2 oferty."
+    assert answer == "I found 2 offers."
     assert len(trace_path.read_text(encoding="utf-8").splitlines()) == 3
     tool_messages = [m for m in messages if m["role"] == "tool"]
     assert len(tool_messages) == 1
@@ -61,8 +61,8 @@ def test_agent_runs_every_tool_call_of_one_reply(tmp_path) -> None:
             {
                 "text": None,
                 "tool_calls": [
-                    {"id": "a", "name": "szukaj_ofert", "arguments": '{"limit": 1}'},
-                    {"id": "b", "name": "szukaj_ofert", "arguments": '{"limit": 2}'},
+                    {"id": "a", "name": "search_offers", "arguments": '{"limit": 1}'},
+                    {"id": "b", "name": "search_offers", "arguments": '{"limit": 2}'},
                 ],
                 "usage": {},
                 "latency_ms": 0,
@@ -70,7 +70,7 @@ def test_agent_runs_every_tool_call_of_one_reply(tmp_path) -> None:
             {"text": "Gotowe.", "tool_calls": [], "usage": {}, "latency_ms": 0},
         ]
     )
-    messages = [{"role": "user", "content": "Pokaż oferty."}]
+    messages = [{"role": "user", "content": "Show offers."}]
 
     answer = run_agent(client, messages, profile, offers, tmp_path / "trace.jsonl")
 
@@ -89,7 +89,7 @@ def test_agent_stops_when_run_cost_exceeds_limit(tmp_path) -> None:
     expensive = {
         "text": None,
         "tool_calls": [
-            {"id": "call_1", "name": "szukaj_ofert", "arguments": '{"limit": 2}'}
+            {"id": "call_1", "name": "search_offers", "arguments": '{"limit": 2}'}
         ],
         "usage": {"cost": 0.08},
         "latency_ms": 0,
@@ -97,10 +97,10 @@ def test_agent_stops_when_run_cost_exceeds_limit(tmp_path) -> None:
         "model": "test-model",
     }
     client = MockClient([dict(expensive), dict(expensive)])
-    messages = [{"role": "user", "content": "Pokaż oferty."}]
+    messages = [{"role": "user", "content": "Show offers."}]
     trace_path = tmp_path / "trace.jsonl"
 
-    with pytest.raises(RuntimeError, match="limit kosztu"):
+    with pytest.raises(RuntimeError, match="cost limit"):
         run_agent(client, messages, profile, offers, trace_path, max_cost_usd=0.10)
 
     records = [

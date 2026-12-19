@@ -69,16 +69,16 @@ def start_server(tmp_path):
 
 @pytest.fixture
 def server(start_server):
-    return start_server([_reply("Znalazłem dopasowania.")])
+    return start_server([_reply("I found matches.")])
 
 
 def _rate(*ratings):
     """A mock reply of the offer rater: (number, rating, reason) per offer."""
     return _reply(
-        name="ocen_oferty",
+        name="rate_offers",
         arguments={
-            "oceny": [
-                {"oferta": number, "ocena": fit, "powod": reason}
+            "ratings": [
+                {"offer": number, "score": fit, "reason": reason}
                 for number, fit, reason in ratings
             ]
         },
@@ -101,12 +101,12 @@ def test_index_page_is_served(server) -> None:
     base, _ = server
     with urllib.request.urlopen(base + "/", timeout=10) as res:
         html = res.read().decode("utf-8")
-    assert "Stwórz profil w rozmowie" in html
+    assert "Build your profile in a chat" in html
     assert 'id="chat-input"' in html
     assert "Dodaj profil" not in html
-    assert "Szukaj dopasowań" not in html
+    assert "Search matches" not in html
     assert 'id="pv-profiles"' in html
-    assert "Utwórz profil" in html
+    assert "Create profile" in html
 
 
 def test_lists_saved_profiles(server) -> None:
@@ -120,19 +120,19 @@ def test_chat_message_saves_fields_to_draft(start_server) -> None:
     base, tmp_path = start_server(
         [
             _reply(
-                name="zapisz_pola_profilu",
+                name="save_profile_fields",
                 arguments={"name": "Anna Nowak", "location": "Kraków"},
             ),
-            _reply(text="Jakie stanowiska cię interesują?"),
+            _reply(text="Which roles interest you?"),
         ]
     )
     status, data = _request(
         base + "/api/chat/message",
         "POST",
-        {"message": "Nazywam się Anna Nowak, mieszkam w Krakowie."},
+        {"message": "My name is Anna Nowak, I live in Kraków."},
     )
     assert status == 200
-    assert data["answer"] == "Jakie stanowiska cię interesują?"
+    assert data["answer"] == "Which roles interest you?"
     assert data["draft"]["name"] == "Anna Nowak"
     assert data["missing_fields"] == ["target_roles", "skills"]
 
@@ -150,7 +150,7 @@ def test_chat_rejects_empty_message(server) -> None:
 
 def test_failed_chat_turn_leaves_no_half_turn(start_server) -> None:
     base, _ = start_server([])  # the mock has no replies, so the run fails
-    status, _ = _request(base + "/api/chat/message", "POST", {"message": "Cześć"})
+    status, _ = _request(base + "/api/chat/message", "POST", {"message": "Hi"})
     assert status == 502
     _, state = _request(base + "/api/chat")
     assert state["messages"] == []
@@ -159,7 +159,7 @@ def test_failed_chat_turn_leaves_no_half_turn(start_server) -> None:
 def test_confirm_is_refused_until_fields_are_complete(start_server) -> None:
     base, tmp_path = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments={"name": "Anna Nowak"}),
+            _reply(name="save_profile_fields", arguments={"name": "Anna Nowak"}),
             _reply(text="Jaki masz adres?"),
         ]
     )
@@ -181,19 +181,19 @@ def test_model_cannot_save_profile_by_itself(start_server) -> None:
     }
     base, tmp_path = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments=complete),
+            _reply(name="save_profile_fields", arguments=complete),
             # The model asks to save; the server must refuse without a click.
-            _reply(name="zatwierdz_profil", arguments={"confirmed": True}),
-            _reply(text="Kliknij „Zatwierdź profil”, żeby zapisać."),
+            _reply(name="confirm_profile", arguments={"confirmed": True}),
+            _reply(text="Click 'Confirm profile' to save."),
         ]
     )
 
     status, data = _request(
-        base + "/api/chat/message", "POST", {"message": "Tak, wszystko się zgadza."}
+        base + "/api/chat/message", "POST", {"message": "Yes, everything is right."}
     )
 
     assert status == 200
-    assert data["answer"] == "Kliknij „Zatwierdź profil”, żeby zapisać."
+    assert data["answer"] == "Click 'Confirm profile' to save."
     assert not (tmp_path / "data" / "profiles" / "anna-nowak.json").exists()
     assert (tmp_path / "data" / "profile_draft.json").exists()
 
@@ -202,7 +202,7 @@ def test_page_can_remove_one_item_from_the_draft(start_server) -> None:
     base, tmp_path = start_server(
         [
             _reply(
-                name="zapisz_pola_profilu",
+                name="save_profile_fields",
                 arguments={
                     "name": "Anna Nowak",
                     "location": "Kraków",
@@ -242,7 +242,7 @@ ANNA = {
 def test_confirm_button_saves_profile_and_keeps_chat(start_server) -> None:
     base, tmp_path = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments=ANNA),
+            _reply(name="save_profile_fields", arguments=ANNA),
             _reply(text="Oto podsumowanie profilu."),
         ]
     )
@@ -259,7 +259,7 @@ def test_confirm_button_saves_profile_and_keeps_chat(start_server) -> None:
     _, state = _request(base + "/api/chat")
     # The chat goes on with an offer to search; the panel still shows the profile.
     assert [m["role"] for m in state["messages"]] == ["user", "assistant", "assistant"]
-    assert "Szukaj ofert" in state["messages"][-1]["text"]
+    assert "Search offers" in state["messages"][-1]["text"]
     assert state["profile_id"] == "anna-nowak"
     assert state["draft"]["name"] == "Anna Nowak"
 
@@ -267,18 +267,18 @@ def test_confirm_button_saves_profile_and_keeps_chat(start_server) -> None:
 def test_second_confirm_updates_the_same_profile(start_server) -> None:
     base, tmp_path = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments=ANNA),
+            _reply(name="save_profile_fields", arguments=ANNA),
             _reply(text="Gotowe."),
             _reply(
-                name="dodaj_pozycje_profilu",
+                name="add_profile_items",
                 arguments={"section": "skills", "items": ["Excel"]},
             ),
-            _reply(text="Dodałem Excel."),
+            _reply(text="I added Excel."),
         ]
     )
     _request(base + "/api/chat/message", "POST", {"message": "Anna, Kraków, SQL."})
     _request(base + "/api/chat/confirm", "POST", {})
-    _request(base + "/api/chat/message", "POST", {"message": "Znam też Excel."})
+    _request(base + "/api/chat/message", "POST", {"message": "I also know Excel."})
 
     status, data = _request(base + "/api/chat/confirm", "POST", {})
 
@@ -294,10 +294,10 @@ def test_chat_model_searches_offers_for_saved_profile(start_server) -> None:
     fake = make_offer_db(DB_OFFERS[:1])
     base, _ = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments=ANNA),
+            _reply(name="save_profile_fields", arguments=ANNA),
             _reply(text="Gotowe."),
-            _reply(name="szukaj_ofert", arguments={"limit": 3}),
-            _reply(text="Oferty są w tabeli po prawej."),
+            _reply(name="search_offers", arguments={"limit": 3}),
+            _reply(text="The offers are in the table on the right."),
         ],
         offer_db=fake,
     )
@@ -307,7 +307,7 @@ def test_chat_model_searches_offers_for_saved_profile(start_server) -> None:
     status, data = _request(base + "/api/chat/message", "POST", {"message": "3 oferty"})
 
     assert status == 200
-    assert data["answer"] == "Oferty są w tabeli po prawej."
+    assert data["answer"] == "The offers are in the table on the right."
     assert data["search"]["profile_id"] == "anna-nowak"
     assert [m["id"] for m in data["search"]["matches"]] == ["justjoin:remote-analyst"]
     assert fake.limits == [3]
@@ -320,13 +320,13 @@ def test_loading_a_saved_profile_starts_a_chat_around_it(start_server) -> None:
     fake = make_offer_db(DB_OFFERS[:1])
     base, tmp_path = start_server(
         [
-            _reply(name="szukaj_ofert", arguments={"limit": 2}),
-            _reply(text="Oferty są po prawej."),
+            _reply(name="search_offers", arguments={"limit": 2}),
+            _reply(text="The offers are on the right."),
             _reply(
-                name="dodaj_pozycje_profilu",
+                name="add_profile_items",
                 arguments={"section": "skills", "items": ["Tableau"]},
             ),
-            _reply(text="Dodałem Tableau."),
+            _reply(text="I added Tableau."),
         ],
         offer_db=fake,
     )
@@ -335,10 +335,10 @@ def test_loading_a_saved_profile_starts_a_chat_around_it(start_server) -> None:
 
     assert status == 200
     assert data["profile_id"] == "jan"
-    assert data["draft"]["name"] == "Jan Przykładowy"
+    assert data["draft"]["name"] == "Jan Example"
     assert data["missing_fields"] == []
     assert [m["role"] for m in data["messages"]] == ["assistant"]
-    assert "Jan Przykładowy" in data["messages"][0]["text"]
+    assert "Jan Example" in data["messages"][0]["text"]
 
     # The chat can search for the loaded profile right away.
     status, data = _request(base + "/api/chat/message", "POST", {"message": "2 oferty"})
@@ -414,7 +414,7 @@ def test_page_edits_the_draft_by_hand(server) -> None:
             "action": "entry",
             "section": "experience",
             "index": index,
-            "entry": {**job, "end": "obecnie", "description": ["Meble"]},
+            "entry": {**job, "end": "present", "description": ["Meble"]},
         }
     )
     assert status == 200
@@ -440,13 +440,13 @@ def test_chat_search_before_saving_asks_to_confirm(start_server) -> None:
     fake = make_offer_db(DB_OFFERS[:1])
     base, tmp_path = start_server(
         [
-            _reply(name="szukaj_ofert", arguments={"limit": 5}),
-            _reply(text="Najpierw zatwierdź profil."),
+            _reply(name="search_offers", arguments={"limit": 5}),
+            _reply(text="Confirm the profile first."),
         ],
         offer_db=fake,
     )
 
-    status, data = _request(base + "/api/chat/message", "POST", {"message": "Szukaj"})
+    status, data = _request(base + "/api/chat/message", "POST", {"message": "Search"})
 
     assert status == 200
     assert data["search"] is None
@@ -467,7 +467,7 @@ def test_search_takes_a_limit(start_server) -> None:
     # The ranking picks 40 candidates whatever the limit.
     assert fake.limits == [40]
     assert data["matches"] == []
-    assert data["answer"].startswith("Nie udało się ocenić")
+    assert data["answer"].startswith("Could not rate")
 
     status, data = _request(
         base + "/api/search", "POST", {"profile_id": "jan", "limit": 31}
@@ -478,7 +478,7 @@ def test_search_takes_a_limit(start_server) -> None:
 def test_reset_discards_conversation_and_draft(start_server) -> None:
     base, tmp_path = start_server(
         [
-            _reply(name="zapisz_pola_profilu", arguments={"name": "Anna Nowak"}),
+            _reply(name="save_profile_fields", arguments={"name": "Anna Nowak"}),
             _reply(text="Jaki masz adres?"),
         ]
     )
@@ -497,8 +497,8 @@ def test_search_runs_agent_for_selected_profile(server) -> None:
     base, tmp_path = server
     status, data = _request(base + "/api/search", "POST", {"profile_id": "jan"})
     assert status == 200
-    assert data["answer"] == "Znalazłem dopasowania."
-    assert data["profile"]["name"] == "Jan Przykładowy"
+    assert data["answer"] == "I found matches."
+    assert data["profile"]["name"] == "Jan Example"
     assert data["matches"]
     trace_file = tmp_path / data["trace"]
     records = [json.loads(line) for line in trace_file.read_text("utf-8").splitlines()]
@@ -589,14 +589,14 @@ def test_search_returns_run_steps(server) -> None:
     status, data = _request(base + "/api/search", "POST", {"profile_id": "jan"})
     assert status == 200
     kinds = [step["kind"] for step in data["steps"]]
-    assert kinds == ["decyzja"]
+    assert kinds == ["decision"]
     assert data["steps"][0]["provider"] == "TestProvider"
 
 
 def test_search_in_offer_db_and_shortlist_its_offer(start_server) -> None:
     fake = make_offer_db(DB_OFFERS[:1])
     base, _ = start_server(
-        [_rate(("o1", 8, "SQL i Excel pasują."))],
+        [_rate(("o1", 8, "SQL and Excel fit."))],
         offer_db=fake,
     )
 
@@ -606,9 +606,9 @@ def test_search_in_offer_db_and_shortlist_its_offer(start_server) -> None:
     assert [m["id"] for m in data["matches"]] == ["justjoin:remote-analyst"]
     assert data["matches"][0]["requirements"] == "SQL, Excel"
     assert data["matches"][0]["fit"] == 8
-    assert data["matches"][0]["reason"] == "SQL i Excel pasują."
+    assert data["matches"][0]["reason"] == "SQL and Excel fit."
     assert fake.limits == [40]
-    assert [s["kind"] for s in data["steps"]] == ["decyzja", "wynik"]
+    assert [s["kind"] for s in data["steps"]] == ["decision", "result"]
 
     status, data = _request(
         base + "/api/shortlist/add",
@@ -632,7 +632,7 @@ def test_search_shows_exactly_the_top_rated_offers(start_server) -> None:
         [
             _rate(
                 ("o1", 7, "SQL pasuje."),
-                ("o2", 3, "Inny zawód."),
+                ("o2", 3, "Another profession."),
                 ("o3", 9, "Power BI i SQL."),
                 ("o4", 0, "Magazyn."),
             )
@@ -675,7 +675,7 @@ def test_search_shows_weak_offers_too_when_asked_for_more(start_server) -> None:
 
     assert status == 200
     assert [m["fit"] for m in data["matches"]] == [6, 5, 2, 0]
-    assert data["answer"].startswith("Oceniłem 4 z 4 kandydatów")
+    assert data["answer"].startswith("Rated 4 of 4 candidates")
 
 
 def test_offers_left_out_of_the_answer_are_asked_about_again(start_server) -> None:

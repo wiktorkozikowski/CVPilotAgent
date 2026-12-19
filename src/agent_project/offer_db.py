@@ -1,7 +1,7 @@
 """The offer database the agent browses: the vector index from offer_server,
 loaded into this process.
 
-`match_profile` is the ranking for a whole profile (what the "Szukaj ofert"
+`match_profile` is the ranking for a whole profile (what the "Search offers"
 button shows). `browse`, `details` and `compare` are what the model uses to look
 around the database by itself: its own search phrases, filters, one offer in
 full, and one offer against the profile.
@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, get_args
 
-from agent_project.models import EmploymentType, Offer, OfferMatch, Profile
+from agent_project.models import PRESENT, EmploymentType, Offer, OfferMatch, Profile
 from offer_server.documents import OfferDoc, excerpt
 from offer_server.embedder import FastEmbedder
 from offer_server.holder import IndexHolder
@@ -65,8 +65,8 @@ def search_profile(profile: Profile) -> SearchProfile:
 
 
 def _month(value: str, today: date) -> float:
-    """ "2021" or "2021-03" as a year with a fraction; "obecnie" is today."""
-    if value == "obecnie":
+    """ "2021" or "2021-03" as a year with a fraction; "present" is today."""
+    if value in (PRESENT, "obecnie"):
         return today.year + (today.month - 1) / 12
     year, _, month = value.partition("-")
     return int(year) + ((int(month) - 1) / 12 if month else 0)
@@ -82,7 +82,7 @@ def years_of_experience(profile: Profile, today: date | None = None) -> float | 
         return None
     today = today or date.today()
     starts = [_month(job.start, today) for job in profile.experience]
-    ends = [_month(job.end or "obecnie", today) for job in profile.experience]
+    ends = [_month(job.end or PRESENT, today) for job in profile.experience]
     return round(max(0.0, max(ends) - min(starts)), 1)
 
 
@@ -91,7 +91,7 @@ def to_offer(doc: OfferDoc) -> Offer:
         id=doc.id,
         title=doc.title,
         company=doc.company,
-        location=doc.location or ("Zdalnie" if doc.remote else ""),
+        location=doc.location or ("Remote" if doc.remote else ""),
         source=doc.source,
         url=doc.url,
         remote=doc.remote,
@@ -184,7 +184,7 @@ class OfferDB:
     ) -> list[OfferMatch]:
         """The ranking for a whole profile, best first."""
         if not 1 <= limit <= MAX_LIMIT:
-            raise ValueError(f"limit musi być od 1 do {MAX_LIMIT}, podano {limit}")
+            raise ValueError(f"limit must be from 1 to {MAX_LIMIT}, got {limit}")
         found = search(
             self.holder.get(),
             self.holder.embedder,
@@ -222,15 +222,15 @@ class OfferDB:
         """
         query = query.strip()
         if not query or len(query) > MAX_QUERY_CHARS:
-            raise ValueError(f"zapytanie to tekst od 1 do {MAX_QUERY_CHARS} znaków.")
+            raise ValueError(f"query is text of 1 to {MAX_QUERY_CHARS} characters.")
         if not 1 <= limit <= MAX_LIMIT:
-            raise ValueError(f"limit musi być od 1 do {MAX_LIMIT}.")
+            raise ValueError(f"limit must be from 1 to {MAX_LIMIT}.")
         if level is not None and level not in LEVELS:
-            raise ValueError(f"poziom to jedno z: {', '.join(LEVELS)}.")
+            raise ValueError(f"level is one of: {', '.join(LEVELS)}.")
         known = KNOWN_EMPLOYMENT_TYPES
         if employment_type is not None and employment_type not in known:
             kinds = ", ".join(sorted(KNOWN_EMPLOYMENT_TYPES))
-            raise ValueError(f"forma_zatrudnienia to jedno z: {kinds}.")
+            raise ValueError(f"employment_type is one of: {kinds}.")
 
         wanted = search_profile(profile) if profile is not None else None
         index = self.holder.get()

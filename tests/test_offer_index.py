@@ -139,8 +139,8 @@ def test_search_ranks_by_role_and_reports_conflicts(index) -> None:
     # The level is a hard requirement: the senior offer is left out.
     assert "justjoin:senior" not in by_id
     assert set(by_id["justjoin:remote"].conflicts) == {
-        "forma zatrudnienia: CONTRACTOR",
-        "wynagrodzenie do 40 PLN/HOUR, poniżej oczekiwań",
+        "employment type: CONTRACTOR",
+        "pay up to 40 PLN/HOUR, below expectations",
     }
     assert by_id["justjoin:analyst"].requirements == "SQL, Excel, Power BI"
 
@@ -172,5 +172,5 @@ def test_index_survives_save_and_load(index, tmp_path) -> None:
 
 
 def test_holder_refuses_index_built_with_another_model(index) -> None:
-    with pytest.raises(ValueError, match="model"):
+    with pytest.raises(ValueError, match="built with"):
         IndexHolder(index, HashingEmbedder(dim=64))

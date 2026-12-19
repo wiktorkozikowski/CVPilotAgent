@@ -5,6 +5,9 @@ import mimetypes
 import os
 import time
 from collections import deque
+from contextvars import ContextVar
+from functools import wraps
+from itertools import count
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -14,6 +17,31 @@ from openai import OpenAI
 # Chat-template tokens that some providers leak instead of a parsed tool call.
 _TEMPLATE_MARKERS = ("<|channel>", "<tool_call|>", "<|tool_call>", "<end_of_turn>")
 _SUMMED_USAGE = ("prompt_tokens", "completion_tokens", "total_tokens", "cost")
+
+
+MAX_STEPS = 12
+_remaining = ContextVar("remaining_model_requests", default=None)
+
+
+def bounded_run(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        if _remaining.get() is not None:
+            return fn(*args, **kwargs)
+        token = _remaining.set(count(MAX_STEPS, -1))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _remaining.reset(token)
+
+    return run
+
+
+def _reserve_request():
+    remaining = _remaining.get()
+    if remaining is not None:
+        if next(remaining) <= 0:
+            raise RuntimeError("Step limit reached (12 model steps)")
 
 
 class ModelClient(Protocol):
@@ -51,7 +79,7 @@ class OpenRouterClient:
             api_key=api_key,
             base_url="https://openrouter.ai/api/v1",
             timeout=60.0,
-            max_retries=1,
+            max_retries=0,
         )
 
     def complete(
@@ -70,6 +98,7 @@ class OpenRouterClient:
             request["tools"] = tools
 
         started = time.perf_counter()
+        _reserve_request()
         response = self.client.chat.completions.create(**request)
         usage = response.usage.model_dump() if response.usage else {}
         retried_after = None
@@ -82,6 +111,7 @@ class OpenRouterClient:
                     **request["extra_body"],
                     "provider": {"ignore": [retried_after]},
                 }
+            _reserve_request()
             response = self.client.chat.completions.create(**request)
             message = response.choices[0].message
             retry_usage = response.usage.model_dump() if response.usage else {}

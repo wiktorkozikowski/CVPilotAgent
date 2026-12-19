@@ -2,7 +2,7 @@
   {
     "id": "offer-001",
     "title": "Junior Data Analyst",
-    "company": "Przykładowa Firma A",
+    "company": "Example Company A",
     "location": "Warszawa",
     "required_skills": [
       "SQL",
@@ -15,7 +15,7 @@
   {
     "id": "offer-002",
     "title": "Python Developer (junior)",
-    "company": "Przykładowa Firma B",
+    "company": "Example Company B",
     "location": "Kraków",
     "required_skills": [
       "Python",
@@ -28,7 +28,7 @@
   {
     "id": "offer-003",
     "title": "Data Engineer",
-    "company": "Przykładowa Firma C",
+    "company": "Example Company C",
     "location": "Warszawa",
     "required_skills": [
       "Python",
@@ -41,8 +41,8 @@
   },
   {
     "id": "offer-004",
-    "title": "Analityk biznesowy",
-    "company": "Przykładowa Firma D",
+    "title": "Business Analyst",
+    "company": "Example Company D",
     "location": "Gdańsk",
     "required_skills": [
       "Excel",
@@ -55,7 +55,7 @@
   {
     "id": "offer-005",
     "title": "Data Scientist",
-    "company": "Przykładowa Firma E",
+    "company": "Example Company E",
     "location": "Warszawa",
     "required_skills": [
       "Python",
@@ -69,7 +69,7 @@
   {
     "id": "offer-006",
     "title": "Backend Developer (Python)",
-    "company": "Przykładowa Firma F",
+    "company": "Example Company F",
     "location": "Kraków",
     "required_skills": [
       "Python",
@@ -83,7 +83,7 @@
   {
     "id": "offer-007",
     "title": "Frontend Developer",
-    "company": "Przykładowa Firma G",
+    "company": "Example Company G",
     "location": "Wrocław",
     "required_skills": [
       "JavaScript",
@@ -98,7 +98,7 @@
   {
     "id": "offer-008",
     "title": "Marketing Specialist",
-    "company": "Przykładowa Firma H",
+    "company": "Example Company H",
     "location": "Poznań",
     "required_skills": [
       "SEO",
@@ -111,8 +111,8 @@
   },
   {
     "id": "offer-009",
-    "title": "Specjalista HR",
-    "company": "Przykładowa Firma I",
+    "title": "HR Specialist",
+    "company": "Example Company I",
     "location": "Łódź",
     "required_skills": [
       "communication",
@@ -125,7 +125,7 @@
   {
     "id": "offer-010",
     "title": "Accountant",
-    "company": "Przykładowa Firma J",
+    "company": "Example Company J",
     "location": "Gdańsk",
     "required_skills": [
       "Excel",
@@ -138,7 +138,7 @@
   {
     "id": "offer-011",
     "title": "Product Analyst",
-    "company": "Przykładowa Firma K",
+    "company": "Example Company K",
     "location": "Zdalnie",
     "required_skills": [
       "SQL",
@@ -152,7 +152,7 @@
   {
     "id": "offer-012",
     "title": "QA Tester",
-    "company": "Przykładowa Firma L",
+    "company": "Example Company L",
     "location": "Warszawa",
     "required_skills": [
       "testing",
@@ -166,7 +166,7 @@
   {
     "id": "offer-013",
     "title": "UX Designer",
-    "company": "Przykładowa Firma M",
+    "company": "Example Company M",
     "location": "Zdalnie",
     "required_skills": [
       "Figma",
@@ -179,7 +179,7 @@
   {
     "id": "offer-014",
     "title": "Customer Support Specialist",
-    "company": "Przykładowa Firma N",
+    "company": "Example Company N",
     "location": "Kraków",
     "required_skills": [
       "communication",
@@ -192,7 +192,7 @@
   {
     "id": "offer-015",
     "title": "Machine Learning Engineer",
-    "company": "Przykładowa Firma O",
+    "company": "Example Company O",
     "location": "Warszawa",
     "required_skills": [
       "Python",
@@ -207,7 +207,7 @@
   {
     "id": "offer-016",
     "title": "BI Developer",
-    "company": "Przykładowa Firma P",
+    "company": "Example Company P",
     "location": "Wrocław",
     "required_skills": [
       "SQL",
@@ -221,7 +221,7 @@
   {
     "id": "offer-017",
     "title": "DevOps Engineer",
-    "company": "Przykładowa Firma Q",
+    "company": "Example Company Q",
     "location": "Zdalnie",
     "required_skills": [
       "Linux",
@@ -236,7 +236,7 @@
   {
     "id": "offer-018",
     "title": "Financial Analyst",
-    "company": "Przykładowa Firma R",
+    "company": "Example Company R",
     "location": "Warszawa",
     "required_skills": [
       "Excel",
@@ -250,7 +250,7 @@
   {
     "id": "offer-019",
     "title": "Scrum Master",
-    "company": "Przykładowa Firma S",
+    "company": "Example Company S",
     "location": "Poznań",
     "required_skills": [
       "Scrum",
@@ -264,7 +264,7 @@
   {
     "id": "offer-020",
     "title": "Sales Representative",
-    "company": "Przykładowa Firma T",
+    "company": "Example Company T",
     "location": "Gdańsk",
     "required_skills": [
       "communication",
@@ -278,7 +278,7 @@
   {
     "id": "offer-021",
     "title": "Logistics Coordinator",
-    "company": "Przykładowa Firma U",
+    "company": "Example Company U",
     "location": "Łódź",
     "required_skills": [
       "Excel",
@@ -291,7 +291,7 @@
   {
     "id": "offer-022",
     "title": "Cybersecurity Analyst",
-    "company": "Przykładowa Firma V",
+    "company": "Example Company V",
     "location": "Warszawa",
     "required_skills": [
       "Linux",
@@ -305,7 +305,7 @@
   {
     "id": "offer-023",
     "title": "Junior Python Developer",
-    "company": "Przykładowa Firma W",
+    "company": "Example Company W",
     "location": "Zdalnie",
     "required_skills": [
       "Python",
@@ -319,7 +319,7 @@
   {
     "id": "offer-024",
     "title": "Data Analyst",
-    "company": "Przykładowa Firma X",
+    "company": "Example Company X",
     "location": "Wrocław",
     "required_skills": [
       "SQL",

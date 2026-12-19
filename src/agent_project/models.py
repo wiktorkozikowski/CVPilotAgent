@@ -30,12 +30,22 @@ DrivingLicense = Literal[
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 PHONE_PATTERN = r"^\+?[0-9][0-9 \-()]{6,18}$"
 URL_PATTERN = r"^https?://[^\s/]+\.[^\s]+$"
-# Dates as "2021" or "2021-03"; an experience or education entry may end "obecnie".
+# Dates as "2021" or "2021-03"; an experience or education entry may end
+# "present". "obecnie" (Polish) is accepted from profiles saved before and read
+# as "present".
+PRESENT = "present"
 START_PATTERN = r"^\d{4}(-\d{2})?$"
-END_PATTERN = r"^(\d{4}(-\d{2})?|obecnie)$"
+END_PATTERN = r"^(\d{4}(-\d{2})?|present)$"
 MAX_SUMMARY_CHARS = 600
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Url = Annotated[str, StringConstraints(max_length=300, pattern=URL_PATTERN)]
+
+
+def _present(value: Any) -> Any:
+    """Read the old Polish "obecnie" as "present"."""
+    if isinstance(value, str) and value.strip().casefold() in ("obecnie", PRESENT):
+        return PRESENT
+    return value
 
 
 class Experience(BaseModel):
@@ -49,6 +59,8 @@ class Experience(BaseModel):
     end: str | None = Field(default=None, pattern=END_PATTERN)
     description: list[Short] = Field(default_factory=list, max_length=15)
 
+    _end = field_validator("end", mode="before")(_present)
+
 
 class Education(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -57,6 +69,8 @@ class Education(BaseModel):
     degree: Short = Field(max_length=120)
     start: str | None = Field(default=None, pattern=START_PATTERN)
     end: str | None = Field(default=None, pattern=END_PATTERN)
+
+    _end = field_validator("end", mode="before")(_present)
 
 
 class Language(BaseModel):
@@ -69,7 +83,7 @@ class Language(BaseModel):
 
 
 class Certificate(BaseModel):
-    """A certificate, course or formal permit (e.g. AWS, UDT, książeczka sanepid)."""
+    """A certificate, course or formal permit (e.g. AWS, forklift, food hygiene)."""
 
     model_config = ConfigDict(extra="forbid")
 

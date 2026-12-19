@@ -35,7 +35,7 @@ class RecordingClient:
         self.prompts.append(prompt)
         count = prompt.count("[o")
         ratings = [
-            {"oferta": f"o{i}", "ocena": self.fits.pop(0), "powod": "x"}
+            {"offer": f"o{i}", "score": self.fits.pop(0), "reason": "x"}
             for i in range(1, count + 1)
         ]
         return {
@@ -43,8 +43,8 @@ class RecordingClient:
             "tool_calls": [
                 {
                     "id": "c",
-                    "name": "ocen_oferty",
-                    "arguments": json.dumps({"oceny": ratings}),
+                    "name": "rate_offers",
+                    "arguments": json.dumps({"ratings": ratings}),
                 }
             ],
             "usage": {"cost": 0.001},
@@ -68,14 +68,14 @@ def test_candidates_are_rated_in_batches_without_contact_data(tmp_path) -> None:
     for prompt in client.prompts:
         assert "anna@example.com" not in prompt
         assert "600 100 200" not in prompt
-        assert "Umiejętności: SQL, Power BI" in prompt
+        assert "Skills: SQL, Power BI" in prompt
 
 
 def test_profile_for_model_names_the_level_and_skills() -> None:
     text = profile_for_model(PROFILE)
 
-    assert "Poziom: junior" in text
-    assert "Szukane stanowiska: Data Analyst" in text
+    assert "Level: junior" in text
+    assert "Target roles: Data Analyst" in text
     assert "Anna" not in text
 
 

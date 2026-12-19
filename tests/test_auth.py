@@ -39,7 +39,7 @@ def test_password_is_stored_only_as_a_hash(account, tmp_path) -> None:
 
 
 def test_short_password_is_rejected() -> None:
-    with pytest.raises(ValueError, match="Hasło"):
+    with pytest.raises(ValueError, match="password"):
         Account.create("wiktor", "krotkie")
 
 

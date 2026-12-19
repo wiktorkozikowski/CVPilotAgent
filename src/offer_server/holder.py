@@ -23,8 +23,8 @@ class IndexHolder:
     ) -> None:
         if index.meta.get("model") != embedder.name:
             raise ValueError(
-                f"Indeks zbudowano modelem {index.meta.get('model')}, a aplikacja "
-                f"używa {embedder.name}. Przebuduj indeks albo zmień OFFERS_MODEL."
+                f"The index was built with {index.meta.get('model')}, but the app "
+                f"uses {embedder.name}. Rebuild the index or change OFFERS_MODEL."
             )
         self.index = index
         self.embedder = embedder
@@ -61,12 +61,12 @@ class IndexHolder:
         try:
             fresh = load_index(self.folder)
         except (OSError, ValueError, KeyError) as error:
-            sys.stderr.write(f"Nowego indeksu nie da się wczytać: {error}\n")
+            sys.stderr.write(f"The new index cannot be loaded: {error}\n")
             return
         if fresh.meta.get("model") != self.embedder.name:
             sys.stderr.write(
-                f"Nowy indeks ma model {fresh.meta.get('model')}, aplikacja używa "
-                f"{self.embedder.name}; zostaje stary indeks.\n"
+                f"The new index uses {fresh.meta.get('model')}, the app uses "
+                f"{self.embedder.name}; keeping the old index.\n"
             )
             return
         self.index = fresh

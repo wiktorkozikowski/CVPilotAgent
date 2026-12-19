@@ -124,10 +124,10 @@ def sync_site(
     try:
         urls = offer_urls(SITES[site], get)
     except (urllib.error.URLError, TimeoutError, OSError) as error:
-        log(f"{site}: sitemapa niedostępna ({error}); nic nie zmieniono.")
+        log(f"{site}: sitemap unavailable ({error}); nothing changed.")
         return stats
     if not urls:
-        log(f"{site}: pusta sitemapa; nic nie usunięto na wszelki wypadek.")
+        log(f"{site}: empty sitemap; nothing removed, to be safe.")
         return stats
 
     active = set(urls)
@@ -155,8 +155,8 @@ def sync_site(
         except urllib.error.HTTPError as error:
             if error.code in STOP_STATUSES:
                 log(
-                    f"{site}: serwer zwrócił {error.code}, "
-                    "przerywam do następnej godziny."
+                    f"{site}: the server returned {error.code}, "
+                    "stopping until the next hour."
                 )
                 stats["left"] = len(new) - number
                 break
@@ -199,15 +199,15 @@ def run_update(
         if not store and seeds:
             for offer in load_raw_offers(seeds):
                 store[offer.url] = offer.model_dump()
-            log(f"Pusta baza: wczytano {len(store)} ofert z plików startowych.")
+            log(f"Empty store: loaded {len(store)} offers from the seed files.")
         if imports:
             before = len(store)
             loaded = load_raw_offers(imports)
             for offer in loaded:
                 store[offer.url] = offer.model_dump()  # newer copy replaces older
             log(
-                f"Import: {len(loaded)} ofert z {len(imports)} plików, "
-                f"nowych w bazie: {len(store) - before}."
+                f"Import: {len(loaded)} offers from {len(imports)} files, "
+                f"new in the store: {len(store) - before}."
             )
 
         summary: dict = {"sites": {}}
@@ -227,14 +227,14 @@ def run_update(
                 budget -= stats["added"] + stats["skipped"]
                 summary["sites"][site] = stats
                 log(
-                    f"{site}: +{stats['added']} nowych, -{stats['removed']} "
-                    f"zniknęło z sitemapy, {stats['skipped']} pominiętych, "
-                    f"{stats['left']} czeka na kolejny przebieg."
+                    f"{site}: +{stats['added']} new, -{stats['removed']} "
+                    f"gone from the sitemap, {stats['skipped']} skipped, "
+                    f"{stats['left']} left for the next run."
                 )
         else:
             log(
-                "Brak zgody na pobieranie (OFFER_UPDATE_WRITTEN_CONSENT): "
-                "tylko odświeżam indeks z zapisanych ofert."
+                "No consent to fetch (OFFER_UPDATE_WRITTEN_CONSENT): "
+                "only refreshing the index from the stored offers."
             )
         save_store(store_dir, store)
 
@@ -245,7 +245,7 @@ def run_update(
             try:
                 previous = load_index(index_dir)
             except (OSError, ValueError, KeyError) as error:
-                log(f"Nie udało się wczytać starego indeksu ({error}); buduję od zera.")
+                log(f"Could not load the old index ({error}); building from scratch.")
         index = build_index(docs, embedder, previous)
         index.meta["stats"] = clean_stats
         save_index(index, index_dir)
@@ -258,15 +258,15 @@ def run_update(
             }
         )
         log(
-            f"Indeks: {len(docs)} ofert (w bazie {len(store)}, wygasłe "
-            f"{clean_stats['expired']}, duplikaty {clean_stats['duplicates']}), "
-            f"nowo zwektoryzowane fragmenty: {index.meta['embedded_pieces']}."
+            f"Index: {len(docs)} offers ({len(store)} in the store, expired "
+            f"{clean_stats['expired']}, duplicates {clean_stats['duplicates']}), "
+            f"newly embedded pieces: {index.meta['embedded_pieces']}."
         )
         return summary
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Aktualizacja bazy ofert i indeksu.")
+    parser = argparse.ArgumentParser(description="Update the offer store and index.")
     parser.add_argument("--store", type=Path, default=store_dir())
     parser.add_argument("--index", type=Path, default=index_dir())
     parser.add_argument(
@@ -277,7 +277,7 @@ def main() -> None:
         nargs="*",
         type=Path,
         default=[],
-        help="pliki startowe dla pustej bazy",
+        help="seed files for an empty store",
     )
     parser.add_argument(
         "--import",
@@ -285,18 +285,18 @@ def main() -> None:
         nargs="*",
         type=Path,
         default=[],
-        help="dołącz oferty z plików (lista JSON albo JSON Lines)",
+        help="add offers from files (a JSON list or JSON Lines)",
     )
     parser.add_argument(
-        "--max-new", type=int, default=2500, help="najwięcej nowych ofert na przebieg"
+        "--max-new", type=int, default=2500, help="the most new offers per run"
     )
     parser.add_argument(
-        "--max-minutes", type=float, default=50, help="limit czasu pobierania"
+        "--max-minutes", type=float, default=50, help="time limit for fetching"
     )
     parser.add_argument(
         "--i-have-written-consent",
         action="store_true",
-        help="zgoda serwisów na piśmie obejmuje regularne pobieranie",
+        help="the job boards gave written consent to regular fetching",
     )
     args = parser.parse_args()
 
