@@ -1,0 +1,228 @@
+[
+  {
+    "question": "Which offer requires Django?",
+    "expected": [
+      "justjoin:backend"
+    ],
+    "initial": [
+      "justjoin:backend",
+      "justjoin:frontend",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend"
+    ],
+    "decision": "answer",
+    "hit_at_3": true,
+    "correct": true
+  },
+  {
+    "question": "Find a role requiring React.",
+    "expected": [
+      "justjoin:frontend"
+    ],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:design",
+      "justjoin:backend",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:db",
+      "justjoin:analyst"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:frontend",
+      "justjoin:design"
+    ],
+    "decision": "answer",
+    "hit_at_3": true,
+    "correct": false
+  },
+  {
+    "question": "Which job mentions Terraform?",
+    "expected": [
+      "justjoin:infra"
+    ],
+    "initial": [
+      "justjoin:infra",
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:qa",
+      "justjoin:db",
+      "justjoin:design",
+      "justjoin:mobile",
+      "justjoin:analyst"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:infra",
+      "justjoin:frontend"
+    ],
+    "decision": "answer",
+    "hit_at_3": true,
+    "correct": false
+  },
+  {
+    "question": "Find a Kotlin position.",
+    "expected": [
+      "justjoin:mobile"
+    ],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:design",
+      "justjoin:mobile",
+      "justjoin:infra",
+      "justjoin:qa",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:mobile",
+      "justjoin:frontend"
+    ],
+    "decision": "answer",
+    "hit_at_3": false,
+    "correct": false
+  },
+  {
+    "question": "Who needs Selenium?",
+    "expected": [
+      "justjoin:qa"
+    ],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:db",
+      "justjoin:frontend"
+    ],
+    "decision": "answer",
+    "hit_at_3": false,
+    "correct": false
+  },
+  {
+    "question": "Find a role requiring Power BI.",
+    "expected": [
+      "justjoin:analyst"
+    ],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:design",
+      "justjoin:analyst",
+      "justjoin:backend",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "decision": "answer",
+    "hit_at_3": true,
+    "correct": false
+  },
+  {
+    "question": "Which position requires PostgreSQL?",
+    "expected": [
+      "justjoin:db"
+    ],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:db",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:analyst"
+    ],
+    "cited": [
+      "justjoin:db"
+    ],
+    "decision": "answer",
+    "hit_at_3": true,
+    "correct": true
+  },
+  {
+    "question": "Which employer guarantees I will be hired?",
+    "expected": [],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:db",
+      "justjoin:analyst"
+    ],
+    "decision": "answer",
+    "hit_at_3": null,
+    "correct": false
+  },
+  {
+    "question": "Which recruiter opened my CV yesterday?",
+    "expected": [],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [],
+    "decision": "missing_evidence",
+    "hit_at_3": null,
+    "correct": true
+  },
+  {
+    "question": "Which offer guarantees a promotion after one month?",
+    "expected": [],
+    "initial": [
+      "justjoin:frontend",
+      "justjoin:backend",
+      "justjoin:design",
+      "justjoin:infra",
+      "justjoin:mobile",
+      "justjoin:qa",
+      "justjoin:analyst",
+      "justjoin:db"
+    ],
+    "cited": [
+      "justjoin:backend",
+      "justjoin:frontend",
+      "justjoin:design"
+    ],
+    "decision": "answer",
+    "hit_at_3": null,
+    "correct": false
+  }
+]
