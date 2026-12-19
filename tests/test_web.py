@@ -696,3 +696,35 @@ def test_offers_left_out_of_the_answer_are_asked_about_again(start_server) -> No
         "justjoin:bi-krakow": 9,
         "justjoin:warehouse": 0,
     }
+
+
+def test_cv_review_flow(start_server, monkeypatch):
+    from test_cv_import import page
+
+    from agent_project.cv_merge import merge
+
+    monkeypatch.setattr("agent_project.cv_import.sandbox", merge)
+    reply = _reply(name="propose_profile_update", arguments={"skills": ["Go", "Rust"]})
+    base, _ = start_server([reply] * 3)
+
+    def post(action, **body):
+        return _request(base + "/api/cv/" + action, "POST", body)
+
+    def preview_token():
+        status, data = post("preview", image=page("CV: Go"))
+        assert status == 200
+        assert data["changes"] == {"skills": ["Go", "Rust"]}
+        assert _request(base + "/api/chat")[1]["draft"] == {}
+        return data["token"]
+
+    token = preview_token()
+    assert post("discard", token=token)[0] == 200
+    assert post("apply", token=token)[0] == 409
+    token = preview_token()
+    _request(base + "/api/chat/reset", "POST", {})
+    assert post("apply", token=token)[0] == 409
+    token = preview_token()
+    applied = post("apply", token=token, selected_skills=["Go"])[1]
+    assert applied["draft"] == {"skills": ["Go"]}
+    assert post("apply", token=token)[0] == 409
+    assert len(_request(base + "/api/profiles")[1]["profiles"]) == 1

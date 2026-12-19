@@ -236,6 +236,18 @@
 
     <section id="panel-add" class="card" role="tabpanel" aria-labelledby="tab-add">
       <h2>Stwórz profil w rozmowie</h2>
+      <details>
+        <summary>Import from CV</summary>
+        <p class="hint">Preview sends one PNG, JPEG or PDF (up to 3 pages, 4 MiB) to the configured AI provider. Review the changes before adding them to your draft.</p>
+        <input id="cv-image" type="file" accept="image/png,image/jpeg,application/pdf">
+        <button id="cv-preview" class="small-btn">Preview changes</button>
+        <p id="cv-status" role="status"></p>
+        <div id="cv-review" hidden>
+          <div id="cv-fields"></div>
+          <button id="cv-apply" class="primary">Add to draft</button>
+          <button id="cv-discard" class="small-btn">Discard</button>
+        </div>
+      </details>
       <div id="chat-log" class="chat-log" aria-live="polite"></div>
       <form id="chat-form" class="chat-form">
         <textarea id="chat-input" rows="2" maxlength="2000" required
@@ -544,6 +556,79 @@
       editing = null;
       setMsg($("panel-msg"), "", true);
       renderProfile(lastDraft, lastMissing);
+    }
+
+    let cvToken;
+    async function importCV(action) {
+      const status = $("cv-status");
+      const file = $("cv-image").files[0];
+      $("cv-review").hidden = true;
+      $("cv-preview").disabled = true;
+      try {
+        const body = {token: cvToken};
+        if (action === "apply") {
+          body.selected_skills = Array.from(
+            $("cv-fields").querySelectorAll("input:checked"), input => input.value);
+        }
+        if (action === "preview") {
+          if (!file || file.size > 4194304) throw Error("Choose a CV up to 4 MiB.");
+          status.textContent = "Reading CV...";
+          const url = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(Error("Cannot read file."));
+            reader.readAsDataURL(file);
+          });
+          body.image = url.split(",")[1];
+        }
+        const {ok, data} = await postJson("/api/cv/" + action, body);
+        if (!ok) throw Error(data.error || "Import failed.");
+        if (action === "apply") {
+          editing = null;
+          renderProfile(data.draft, data.missing_fields);
+          status.textContent = "Draft updated. Review and save your profile.";
+        } else if (action === "discard") {
+          status.textContent = "Preview discarded.";
+        } else {
+          cvToken = data.token;
+          const fields = $("cv-fields");
+          fields.replaceChildren();
+          for (const [label, group] of [["Proposed", data.changes],
+              ["Conflict (existing value kept)", data.conflicts]]) {
+            for (const [key, value] of Object.entries(group)) {
+              if (key === "skills" && data.new_skills?.length) {
+                fields.append(el("p", {textContent: "Select only skills you have:"}));
+                for (const skill of data.new_skills) {
+                  const input = el("input", {type: "checkbox", value: skill});
+                  fields.append(el("label", {}, input, el("span", {textContent: skill})));
+                }
+                continue;
+              }
+              const display = v => typeof v === "object"
+                ? Object.values(v).flat().join(" / ") : v;
+              const text = [value].flat().map(display).join(", ");
+              fields.append(el("p", {textContent: label + " - " + key + ": " + text}));
+            }
+          }
+          status.textContent = data.decision === "ask_user"
+            ? "Please upload a clearer CV." : cvToken
+            ? "Check the proposed values." : "No new fields to add.";
+          $("cv-review").hidden = !fields.childElementCount;
+          $("cv-apply").hidden = !cvToken;
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        $("cv-preview").disabled = false;
+      }
+    }
+    for (const action of ["preview", "apply", "discard"]) {
+      $("cv-" + action).onclick = () => {
+        if (action === "discard" && !cvToken) {
+          $("cv-review").hidden = true;
+          $("cv-status").textContent = "";
+        } else importCV(action);
+      };
     }
 
     async function sendEdit(body) {

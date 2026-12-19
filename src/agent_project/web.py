@@ -14,6 +14,8 @@ Settings in the environment (.env):
 """
 
 import json
+import secrets
+import subprocess
 import os
 import sys
 import threading
@@ -35,6 +37,7 @@ from agent_project.agent import (
     system_prompt,
 )
 from agent_project.auth import COOKIE_NAME, Account, Auth, LockedOut, account_path
+from agent_project.cv_import import preview, select_changes
 from agent_project.judge import best_fits, rate_offers, summary
 from agent_project.llm import ModelClient, OpenRouterClient
 from agent_project.matching import search_offers
@@ -118,6 +121,7 @@ class _Config:
         self.search_lock = threading.Lock()
         # The profile chat: model messages (for the model) and the visible transcript.
         self.chat_lock = threading.Lock()
+        self.cv_pending = None
         self.chat_messages: list[dict[str, Any]] = []
         self.chat_view: list[dict[str, str]] = []
         # The profile the chat saved: later saves overwrite it, searches use it.
@@ -126,6 +130,7 @@ class _Config:
         self.chat_search: dict[str, Any] | None = None
 
     def reset_chat(self) -> None:
+        self.cv_pending = None
         self.chat_messages.clear()
         self.chat_view.clear()
         self.chat_profile_id = None
@@ -355,7 +360,8 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
 
         def _read_json(self) -> dict[str, Any]:
             length = int(self.headers.get("Content-Length") or 0)
-            if length > MAX_BODY_BYTES:
+            limit = 6 * 1024**2 if self.path == "/api/cv/preview" else MAX_BODY_BYTES
+            if not 0 <= length <= limit:
                 raise ValueError("Za duże żądanie.")
             raw = self.rfile.read(length) if length else b"{}"
             data = json.loads(raw.decode("utf-8") or "{}")
@@ -446,6 +452,8 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, {"status": "reset"})
             elif self.path == "/api/chat/load":
                 self._chat_load(data)
+            elif self.path in ("/api/cv/preview", "/api/cv/apply", "/api/cv/discard"):
+                self._cv(data)
             elif self.path == "/api/profile/remove":
                 self._profile_remove(data)
             elif self.path == "/api/profile/edit":
@@ -456,6 +464,53 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 self._shortlist_change(self.path, data)
             else:
                 self._send_json(404, {"error": "Nie znaleziono."})
+
+        def _cv(self, data):
+            with config.chat_lock:
+                draft = get_draft(config.draft_path)["draft"]
+                state = (self._session_token(), config.chat_profile_id, draft)
+                if self.path == "/api/cv/preview":
+                    config.cv_pending = None
+                else:
+                    pending = config.cv_pending
+                    if not pending or pending[:2] != (data.get("token"), state):
+                        self._send_json(409, {"error": "Preview expired. Retry."})
+                        return
+                    config.cv_pending = None
+                    if self.path == "/api/cv/discard":
+                        self._send_json(200, {"status": "discarded"})
+                        return
+                    try:
+                        fields = select_changes(
+                            pending[2], draft, data.get("selected_skills", [])
+                        )
+                    except ValueError:
+                        self._send_json(400, {"error": "Invalid skill selection."})
+                        return
+                    result = update_draft(fields, config.draft_path)
+                    self._send_json(200 if result["status"] == "ok" else 400, result)
+                    return
+            try:
+                result = preview(config.client_factory(), data.get("image"), draft)
+            except ValueError:
+                self._send_json(400, {"error": "Invalid CV image or model proposal."})
+                return
+            except (OSError, subprocess.SubprocessError):
+                self._send_json(503, {"error": "CV sandbox unavailable."})
+                return
+            except Exception:
+                self._send_json(502, {"error": "CV analysis failed."})
+                return
+            if result["changes"]:
+                token = secrets.token_urlsafe()
+                with config.chat_lock:
+                    config.cv_pending = (token, state, result["changes"])
+                result["token"] = token
+                result["new_skills"] = [
+                    s for s in result["changes"].get("skills", [])
+                    if s not in (draft.get("skills") or [])
+                ]
+            self._send_json(200, result)
 
         def _profile_edit(self, data: dict[str, Any]) -> None:
             # The page's own edit forms: change the draft directly, no model involved.
