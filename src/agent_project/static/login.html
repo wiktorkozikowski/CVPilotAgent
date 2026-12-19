@@ -6,18 +6,18 @@
   <title>CVPilot: log in</title>
   <style>
     :root {
-      --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5b6474;
-      --accent: #2456d6; --accent-text: #ffffff; --border: #d9dde5; --error: #b3261e;
+      --bg: #f3f6f8; --card: #ffffff; --text: #18293c; --muted: #586b7d;
+      --accent: #e78054; --accent-text: #26140e; --accent-ink: #993e1c; --border: #dbe3e9; --error: #b3261e;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #14171d; --card: #1e232c; --text: #e7eaf0; --muted: #9aa3b2;
-        --accent: #6d93ff; --accent-text: #0b1020; --border: #2f3642; --error: #ff8a80;
+        --bg: #0e151f; --card: #17212e; --text: #f0f5fa; --muted: #a5b6c8;
+        --accent: #e78054; --accent-text: #26140e; --accent-ink: #e78054; --border: #2a394b; --error: #ff8a80;
       }
     }
     :root[data-theme="dark"] {
-      --bg: #14171d; --card: #1e232c; --text: #e7eaf0; --muted: #9aa3b2;
-      --accent: #6d93ff; --accent-text: #0b1020; --border: #2f3642; --error: #ff8a80;
+      --bg: #0e151f; --card: #17212e; --text: #f0f5fa; --muted: #a5b6c8;
+      --accent: #e78054; --accent-text: #26140e; --accent-ink: #e78054; --border: #2a394b; --error: #ff8a80;
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center;
@@ -30,19 +30,36 @@
     label { display: block; margin: 12px 0 4px; font-weight: 600; }
     input { width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
       background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
-    input:focus-visible, button:focus-visible { outline: 2px solid var(--accent);
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink);
       outline-offset: 2px; }
     button { width: 100%; margin-top: 20px; padding: 10px; font: inherit; font-weight: 600;
       color: var(--accent-text); background: var(--accent); border: 0; border-radius: 8px;
       cursor: pointer; }
     button:disabled { opacity: .6; cursor: progress; }
     .msg { min-height: 1.5em; margin: 12px 0 0; color: var(--error); }
+    :root { --tint: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    h1 { display: flex; align-items: center; gap: 10px; letter-spacing: -.04em; }
+    body { font-size: 15px; }
+    button, input, textarea, select { transition: background-color .15s, border-color .15s; }
+    button:not(:disabled):hover { filter: brightness(1.09); }
+    :focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+    input, select, textarea { accent-color: var(--accent); min-width: 0; }
+    body { background: radial-gradient(ellipse at 50% 0%, var(--tint), transparent 70%), var(--bg); }
+    form { max-width: 410px; padding: clamp(22px, 5vw, 36px); border-radius: 20px;
+      box-shadow: 0 18px 56px #071f3214; }
+    p.lead { margin: 12px 0 24px; }
+    input, button { min-height: 46px; }
+    .msg:empty { display: none; }
   </style>
 </head>
 <body>
   <form id="login" autocomplete="on">
-    <h1>CVPilot</h1>
-    <p class="lead">Log in to use the agent.</p>
+    <h1><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="11" fill="var(--accent)"/>
+        <path d="M7 16 28 8l-8 21-4-9z" fill="var(--accent-text)"/>
+        <path d="m16 20 8-8" stroke="var(--accent)" stroke-width="2"/>
+      </svg>CVPilot</h1>
+    <p class="lead">Sign in to manage your profile and job matches.</p>
     <label for="username">Username</label>
     <input id="username" name="username" autocomplete="username" required autofocus>
     <label for="password">Password</label>

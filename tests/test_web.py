@@ -617,13 +617,13 @@ def test_search_in_offer_db_and_shortlist_its_offer(start_server) -> None:
     )
     assert data["status"] == "added"
     status, data = _request(base + "/api/shortlist?profile_id=jan")
-    assert data["offers"] == [
-        {
-            "id": "justjoin:remote-analyst",
-            "title": "Data Analyst",
-            "company": "Zdalna Firma",
-        }
-    ]
+    [saved] = data["offers"]
+    assert saved["id"] == "justjoin:remote-analyst"
+    assert saved["title"] == "Data Analyst"
+    assert saved["company"] == "Zdalna Firma"
+    assert saved["remote"] is True
+    assert saved["url"] == "https://justjoin.it/job-offer/remote-analyst"
+    assert "requirements" not in saved
 
 
 def test_search_shows_exactly_the_top_rated_offers(start_server) -> None:

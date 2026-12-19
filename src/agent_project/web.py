@@ -877,11 +877,22 @@ def _make_handler(config: _Config) -> type[BaseHTTPRequestHandler]:
                 200,
                 {
                     "offers": [
-                        {
-                            "id": oid,
-                            "title": by_id[oid].title,
-                            "company": by_id[oid].company,
-                        }
+                        by_id[oid].model_dump(
+                            include={
+                                "id",
+                                "title",
+                                "company",
+                                "location",
+                                "remote",
+                                "url",
+                                "salary_min",
+                                "salary_max",
+                                "salary_currency",
+                                "salary_unit",
+                                "required_skills",
+                            },
+                            exclude_none=True,
+                        )
                         for oid in ids
                         if oid in by_id
                     ]

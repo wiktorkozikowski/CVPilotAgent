@@ -6,43 +6,29 @@
   <title>CVPilot: profiles and matches</title>
   <style>
     :root {
-      --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5b6474;
-      --accent: #2456d6; --accent-text: #ffffff; --border: #d9dde5; --error: #b3261e;
+      --bg: #f3f6f8; --card: #ffffff; --text: #18293c; --muted: #586b7d;
+      --accent: #e78054; --accent-text: #26140e; --accent-ink: #993e1c; --border: #dbe3e9; --error: #b3261e;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #14171d; --card: #1e232c; --text: #e7eaf0; --muted: #9aa3b2;
-        --accent: #6d93ff; --accent-text: #0b1020; --border: #2f3642; --error: #ff8a80;
+        --bg: #0e151f; --card: #17212e; --text: #f0f5fa; --muted: #a5b6c8;
+        --accent: #e78054; --accent-text: #26140e; --accent-ink: #e78054; --border: #2a394b; --error: #ff8a80;
       }
     }
     :root[data-theme="dark"] {
-      --bg: #14171d; --card: #1e232c; --text: #e7eaf0; --muted: #9aa3b2;
-      --accent: #6d93ff; --accent-text: #0b1020; --border: #2f3642; --error: #ff8a80;
+      --bg: #0e151f; --card: #17212e; --text: #f0f5fa; --muted: #a5b6c8;
+      --accent: #e78054; --accent-text: #26140e; --accent-ink: #e78054; --border: #2a394b; --error: #ff8a80;
     }
     * { box-sizing: border-box; }
-    /* No visible scrollbars: panels and the chat still scroll with the wheel,
-       touchpad and keyboard. */
-    * { scrollbar-width: none; -ms-overflow-style: none; }
-    *::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
     body { margin: 0; background: var(--bg); color: var(--text);
       font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    /* Page: profile on the left, the chat in the middle, found offers on the
-       right. Both side panels have the same width and sit centred in their
-       columns. Other tabs use the middle column alone. */
-    .layout { display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(0, 1fr);
-      gap: 24px; align-items: start; padding: 24px 16px 48px; }
-    .layout > main { grid-column: 2; min-width: 0; }
-    .layout > .side-panel, .layout > .results-panel { justify-self: center;
-      width: 100%; max-width: 640px; min-width: 0; }
-    .layout > .side-panel { grid-column: 1; }
-    .layout > .results-panel { grid-column: 3; }
-    .results-panel { position: sticky; top: 24px; max-height: calc(100vh - 48px);
-      overflow-y: auto; margin-bottom: 0; }
-    /* The side panel is narrow: tighter cells, and the button may wrap. */
-    .results-panel th, .results-panel td { padding: 8px 4px; overflow-wrap: anywhere; }
-    .results-panel th { white-space: nowrap; overflow-wrap: normal; }
-    .results-panel th[title] { cursor: help; }
+    .layout, .app-head { max-width: 1800px; margin: auto; padding: 18px clamp(14px, 2vw, 36px); }
+    .layout { display: grid; align-items: start; gap: 20px;
+      grid-template-columns: minmax(310px, .92fr) minmax(420px, 1.34fr) minmax(318px, 1fr); }
+    .layout > * { min-width: 0; }
+    .results-panel, .side-panel { position: sticky; top: 16px;
+      max-height: calc(100dvh - 32px); overflow-y: auto; }
     .search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
       margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
     .search-row label { margin: 0; font-weight: 600; }
@@ -76,10 +62,10 @@
     .chip-edit input { width: 180px; padding: 3px 8px; border-radius: 999px; font-size: 0.9rem; }
     .add-input { margin-top: 8px; padding: 6px 10px; font-size: 0.9rem; }
     .add-btn { margin-top: 8px; padding: 4px 0; border: 0; background: transparent;
-      color: var(--accent); font: inherit; font-size: 0.9rem; cursor: pointer; }
+      color: var(--accent-ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
     .add-btn:disabled, .chip-text:disabled { opacity: 0.6; cursor: wait; }
     .edit-form { display: grid; gap: 8px; margin-top: 8px; padding: 12px;
-      border: 1px solid var(--accent); border-radius: 8px; }
+      border: 1px solid var(--accent-ink); border-radius: 8px; }
     .edit-form .field { display: grid; gap: 4px; margin: 0; font-weight: 600;
       font-size: 0.85rem; color: var(--muted); }
     .edit-form input, .edit-form select, .edit-form textarea { padding: 6px 10px;
@@ -98,7 +84,7 @@
     .tab { flex: 1 1 200px; padding: 12px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); border-radius: 10px;
       font: inherit; cursor: pointer; }
-    .tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .tab[aria-selected="true"] { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent) inset; }
     .card { background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 20px; margin-bottom: 16px; }
     .hidden { display: none; }
@@ -111,13 +97,13 @@
       cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: wait; }
     .msg { margin-top: 12px; font-weight: 600; }
-    .ok { color: var(--accent); }
+    .ok { color: var(--accent-ink); }
     .err { color: var(--error); }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.95rem; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border);
       vertical-align: top; }
     th { color: var(--muted); font-weight: 600; }
-    a { color: var(--accent); }
+    a { color: var(--accent-ink); }
     fieldset.choice { border: 0; padding: 0; margin: 12px 0 0; }
     fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
     .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -135,8 +121,8 @@
     ul.plain { list-style: none; padding: 0; margin: 0; }
     ul.plain li { display: flex; justify-content: space-between; align-items: center;
       gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .small-btn { margin: 0; padding: 4px 10px; font: inherit; color: var(--accent);
-      background: transparent; border: 1px solid var(--accent); border-radius: 6px;
+    .small-btn { margin: 0; padding: 4px 10px; font: inherit; color: var(--accent-ink);
+      background: transparent; border: 1px solid var(--accent-ink); border-radius: 6px;
       cursor: pointer; white-space: nowrap; }
     .small-btn:disabled { opacity: 0.5; cursor: wait; }
     .chat-log { display: flex; flex-direction: column; gap: 8px; max-height: 420px;
@@ -151,8 +137,7 @@
     .chat-form textarea { flex: 1; font: inherit; color: var(--text); background: var(--bg);
       border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; resize: vertical; }
     .chat-form button { margin-top: 0; }
-    .side-panel { position: sticky; top: 24px; max-height: calc(100vh - 48px);
-      overflow-y: auto; margin-bottom: 0; }
+
     .side-panel h2 { margin-bottom: 8px; }
     .psec { margin-top: 16px; }
     .psec h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em;
@@ -169,32 +154,158 @@
     .entry { position: relative; border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 64px 8px 10px; margin-top: 8px; }
     .entry-tools { position: absolute; top: 4px; right: 4px; display: flex; }
-    .edit-form.entry { padding: 12px; border-color: var(--accent); }
+    .edit-form.entry { padding: 12px; border-color: var(--accent-ink); }
     .entry ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.9rem; }
     .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 8px; margin: 0; }
     .kv dt { color: var(--muted); }
     .kv dd { margin: 0; word-break: break-word; }
     .draft-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
     .draft-actions .primary { margin-top: 0; }
-    /* Too narrow for three columns: the chat, then the offers, then the profile. */
-    @media (max-width: 1500px) {
-      .layout { grid-template-columns: minmax(0, 760px);
-        justify-content: center; }
-      .layout > main, .layout > .side-panel, .layout > .results-panel { grid-column: 1; }
-      .layout > .side-panel, .layout > .results-panel { position: static;
-        max-height: none; max-width: none; justify-self: stretch; }
-      .layout > .results-panel { order: 2; }
-      .layout > .side-panel { order: 3; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); }
+    .app-head { padding-block: 14px; }
+    .app-head h1 { margin-block: 0; font-size: 22px; }
+    #db-status { font-size: 13px; margin: 0; }
+    #db-status:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px;
+      background: var(--accent); border-radius: 50%; margin-right: 7px; }
+    .card { border-radius: 18px; box-shadow: 0 4px 16px #071f3208; margin: 0; }
+    .card h2 { font-size: 19px; letter-spacing: -.025em; }
+    .tabs, .switch { padding: 4px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 13px; gap: 4px; margin-bottom: 16px; }
+    .switch { background: var(--bg); }
+    .tab, .switch-btn { border: 0; flex: 1; background: transparent;
+      color: var(--muted); font-size: 14px; padding: 9px 5px; font-weight: 600; }
+    .tab[aria-selected="true"], .switch-btn[aria-selected="true"] {
+      background: var(--accent); color: var(--accent-text); box-shadow: none; }
+    .small-btn { border-color: var(--border); padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+    .small-btn:hover:not(:disabled), .tab:hover, .switch-btn:hover { background: var(--tint); }
+    .psec { border-top: 1px solid var(--border); padding-top: 14px; }
+    .psec h3 { font-size: 12px; letter-spacing: .075em; }
+    .kv { font-size: 14px; row-gap: 6px; }
+    .edit-form .row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); }
+    #panel-add > details { background: var(--tint); border-radius: 12px;
+      color: var(--accent-ink); margin: 16px 0; padding: 0 14px; }
+    #panel-add summary { display: flex; align-items: center; gap: 10px; cursor: pointer;
+      font-weight: 650; padding: 14px 0; list-style: none; }
+    #panel-add summary::-webkit-details-marker { display: none; }
+    #panel-add summary::after { content: "+"; margin-left: auto; font-size: 20px; line-height: 1; }
+    #panel-add details[open] summary::after { content: "−"; }
+    #panel-add details[open] { padding-bottom: 14px; color: var(--text); }
+    #cv-image { margin: 12px 0; }
+    #cv-image::file-selector-button { border: 0; background: var(--card); color: var(--accent-ink);
+      padding: 8px; border-radius: 6px; margin-right: 10px; cursor: pointer; }
+    #cv-fields, #cv-status { overflow-wrap: anywhere; }
+    #cv-fields input { width: auto; margin-right: 8px; }
+    .chat-log { border: 0; padding: 0 4px 0 0; background: transparent; gap: 12px; }
+    .bubble { padding: 13px 16px; border-radius: 16px 16px 4px 16px; flex-shrink: 0; }
+    .bubble.assistant { border: none; background: var(--bg); border-radius: 4px 16px 16px; }
+    .chat-form { border: 1px solid var(--border); padding: 8px; border-radius: 14px; }
+    .chat-form:focus-within { border-color: var(--accent-ink); }
+    .chat-form textarea { background: transparent; border: 0; padding: 6px; outline: none; }
+    button.primary { border-radius: 10px; padding: 10px 15px; }
+    button:disabled { cursor: not-allowed; }
+    .msg:empty, #cv-status:empty { display: none; }
+    label[for="offer-question"] { margin-top: 22px; padding-top: 18px;
+      border-top: 1px solid var(--border); margin-bottom: 8px; }
+    .search-row { border: 0; padding: 0; }
+    #chat-search-hint { flex-basis: 100%; }
+    #chat-results-empty { text-align: center; padding: 22px 4% 12px; line-height: 1.65; }
+    #chat-results-empty svg { display: block; margin: 0 auto 14px; color: var(--accent-ink); }
+    #chat-results-empty strong { display: block; color: var(--text); margin-bottom: 5px; }
+    #chat-results table, #chat-results tbody { display: block; }
+    #chat-results thead { display: none; }
+    #chat-results tr { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 10px; padding: 16px 0; border-top: 1px solid var(--border); }
+    #chat-results td { grid-column: 1 / -1; padding: 0; border: 0; font-size: 14px;
+      overflow-wrap: anywhere; color: var(--muted); }
+    #chat-results td:first-child { font-size: 16px; font-weight: 650; color: var(--text); }
+    #chat-results a { text-decoration: none; }
+    #chat-results a:hover { text-decoration: underline; }
+    .reason { font-size: 14px; font-weight: 400; }
+    #chat-results td:nth-child(3):not(:empty)::before { content: "Skills · "; }
+    #chat-results td:nth-child(3):empty { display: none; }
+    #chat-results td:nth-child(4)::before { content: "Notes · "; }
+    #chat-results td:nth-child(5) { grid-column: 1; align-self: center; justify-self: start;
+      padding: 4px 10px; border-radius: 20px; font-weight: 650; background: var(--tint); color: var(--accent-ink); }
+    #chat-results td:nth-child(5)::before { content: "Fit "; }
+    #chat-results td:last-child { grid-column: 2; }
+    @media (max-width: 1140px) {
+      .layout { grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); }
+      .side-panel { grid-row: 1 / 3; }
+      .results-panel { grid-column: 2; position: static; max-height: none; }
     }
-    @media (max-width: 520px) {
-      table, thead, tbody, tr, th, td { display: block; }
-      thead { display: none; }
-      tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
-      td { border: 0; padding: 2px 0; }
+    @media (max-width: 780px) {
+      .layout { display: flex; flex-direction: column; gap: 14px; }
+      .layout > * { width: 100%; position: static; max-height: none; }
+      .side-panel { order: 3; }
+      .card { padding: 16px; }
+      #db-status { order: 3; width: 100%; }
+      .app-head { gap: 6px; }
+      .chat-form button.primary { padding-inline: 12px; }
+      input, textarea, select { font-size: 16px; }
+    }
+    :root { --tint: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    h1 { display: flex; align-items: center; gap: 10px; letter-spacing: -.04em; }
+    body { font-size: 15px; }
+    button, input, textarea, select { transition: background-color .15s, border-color .15s; }
+    button:not(:disabled):hover { filter: brightness(1.09); }
+    :focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+    input, select, textarea { accent-color: var(--accent); min-width: 0; }
+    /* The shortlist replaces both side panels. */
+    .layout.no-side { display: block; max-width: 1050px; }
+    .no-side .tabs { max-width: 560px; margin-inline: auto; }
+    #panel-list { padding: clamp(16px, 3vw, 32px); }
+    .list-head { display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 16px; }
+    .list-head h2 { font-size: 24px; margin: 0; letter-spacing: -.04em; }
+    .list-head label { margin: 0; min-width: 0; max-width: 100%; color: var(--muted);
+      font-size: 13px; }
+    #list-profile { display: block; width: min(300px, 100%); margin-top: 4px;
+      font-size: 15px; font-weight: 500; text-overflow: ellipsis; }
+    #saved-count { font-size: 14px; color: var(--muted); margin: 3px 0 0; }
+    #shortlist { display: grid; gap: 14px; margin-top: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+    #shortlist li { display: flex; flex-direction: column; min-width: 0; gap: 12px;
+      border: 1px solid var(--border); padding: 18px; border-radius: 15px;
+      background: var(--bg); overflow-wrap: anywhere; }
+    #shortlist li:hover { border-color: var(--accent-ink); }
+    .job-title { display: flex; align-items: center; gap: 12px; }
+    .job-title h3 { font-size: 17px; line-height: 1.35; margin: 0; }
+    .monogram { display: grid; place-items: center; width: 44px; height: 44px;
+      flex: none; border-radius: 13px; background: var(--tint); color: var(--accent-ink);
+      font-weight: 700; border: 1px solid var(--border); }
+    .job-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .job-meta span { font-size: 13px; background: var(--card); padding: 4px 9px;
+      border-radius: 7px; color: var(--muted); }
+    .job-pay { font-size: 15px; font-weight: 650; color: var(--accent-ink); }
+    .job-actions { display: flex; align-items: center; gap: 10px; margin-top: auto;
+      border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap; }
+    .job-actions a { background: var(--accent); color: var(--accent-text);
+      font-weight: 650; border-radius: 9px; text-decoration: none; padding: 8px 14px; }
+    .job-actions a:hover { filter: brightness(1.08); }
+    .job-actions button { margin-left: auto; color: var(--muted); border: none; }
+    .job-actions button:hover:not(:disabled) { color: var(--error); background: transparent; }
+    #list-empty { text-align: center; padding: 36px 12px; border: 1px dashed var(--border);
+      border-radius: 14px; background: var(--bg); }
+    #list-empty svg { display: block; margin: 0 auto 12px; color: var(--accent-ink); }
+    #list-empty strong { font-size: 18px; }
+    @media (max-width: 580px) {
+      .list-head label, #list-profile { width: 100%; }
+      #shortlist li { padding: 14px; }
     }
   </style>
 </head>
 <body>
+  <header>
+    <div class="app-head">
+      <h1><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="11" fill="var(--accent)"/>
+        <path d="M7 16 28 8l-8 21-4-9z" fill="var(--accent-text)"/>
+        <path d="m16 20 8-8" stroke="var(--accent)" stroke-width="2"/>
+      </svg>CVPilot</h1>
+      <span id="db-status" class="hint"></span>
+      <button class="small-btn" id="logout" type="button">Log out</button>
+    </div>
+  </header>
   <div id="layout" class="layout">
   <aside id="profile-panel" class="card side-panel" aria-label="Profile">
     <div class="switch" role="tablist" aria-label="Profile panel view">
@@ -224,11 +335,6 @@
   </aside>
 
   <main>
-    <div class="app-head">
-      <h1>CVPilot</h1>
-      <span id="db-status" class="hint"></span>
-      <button class="small-btn" id="logout" type="button">Log out</button>
-    </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-add" aria-selected="true" aria-controls="panel-add">Profile in a chat</button>
       <button class="tab" role="tab" id="tab-list" aria-selected="false" aria-controls="panel-list">Shortlist</button>
@@ -237,7 +343,10 @@
     <section id="panel-add" class="card" role="tabpanel" aria-labelledby="tab-add">
       <h2>Build your profile in a chat</h2>
       <details>
-        <summary>Import from CV</summary>
+        <summary><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+        </svg>Import from CV</summary>
         <p class="hint">Preview sends one PNG, JPEG or PDF (up to 3 pages, 4 MiB) to the configured AI provider. Review the changes before adding them to your draft.</p>
         <input id="cv-image" type="file" accept="image/png,image/jpeg,application/pdf">
         <button id="cv-preview" class="small-btn">Preview changes</button>
@@ -270,22 +379,45 @@
     </section>
 
     <section id="panel-list" class="card hidden" role="tabpanel" aria-labelledby="tab-list">
-      <h2>Shortlist</h2>
-      <label for="list-profile">Profile</label>
-      <select id="list-profile"></select>
-      <p class="hint">Each profile has its own shortlist. Adding from search results saves the offer on the shortlist of the profile you searched for.</p>
-      <ul id="shortlist" class="plain"></ul>
+      <div class="list-head">
+        <div>
+          <h2>Shortlist</h2>
+          <p id="saved-count" aria-live="polite"></p>
+        </div>
+        <label for="list-profile">Profile
+          <select id="list-profile"></select>
+        </label>
+      </div>
       <p id="shortlist-msg" class="msg" role="status"></p>
+      <ul id="shortlist" class="plain"></ul>
+      <div id="list-empty" hidden>
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="var(--tint)"
+          stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5-7 5z"/>
+        </svg>
+        <strong id="list-empty-title"></strong>
+        <p class="hint" id="list-empty-help"></p>
+        <button class="primary" id="back-to-search" type="button">Back to search</button>
+      </div>
     </section>
   </main>
 
   <section id="chat-results" class="card results-panel" aria-label="Found offers">
     <h2>Found offers</h2>
     <p id="chat-results-msg" class="msg" role="status"></p>
-    <p id="chat-results-empty" class="empty">
-      After confirming the profile, click "Search offers" or write "search
-      offers" in the chat. The results appear here.
-    </p>
+    <div id="chat-results-empty" class="empty">
+      <svg aria-hidden="true" width="112" height="84" viewBox="0 0 112 84" fill="none">
+        <circle cx="56" cy="42" r="40" fill="var(--tint)"/>
+        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="31" y="15" width="44" height="54" rx="7" transform="rotate(-10 53 42)" fill="var(--card)"/>
+          <path d="M39 30l22-4m-20 12 16-3m-14 12 13-2"/>
+          <circle cx="71" cy="50" r="14" fill="var(--card)"/>
+          <path d="m81 60 12 12M65 50l4 4 8-9M91 15v10m-5-5h10"/>
+        </g>
+      </svg>
+      <strong>Your matches will appear here</strong>
+      Confirm your profile, then select Search offers to see roles and why they fit.
+    </div>
     <div id="chat-results-body" class="hidden">
       <table>
         <thead><tr>
@@ -1183,35 +1315,73 @@
       $(listId).replaceChildren(...items);
     }
 
+    $("back-to-search").onclick = () => {
+      selectTab("add");
+      $("tab-add").focus();
+    };
+
+    function savedCard(offer) {
+      const company = offer.company || "Unknown company";
+      const initials = company.trim().split(/\s+/).slice(0, 2)
+        .map(word => word.charAt(0)).join("").toUpperCase();
+      const card = el("li", {},
+        el("div", {className: "job-title"},
+          el("span", {className: "monogram", textContent: initials}),
+          el("div", {}, el("h3", {textContent: offer.title}),
+            el("p", {className: "hint", textContent: company}))));
+      const tags = [offer.remote && "Remote", offer.location,
+        ...(offer.required_skills || []).slice(0, 4)].filter(Boolean);
+      if (tags.length) card.append(el("div", {className: "job-meta"},
+        ...tags.map(textContent => el("span", {textContent}))));
+      const amounts = [offer.salary_min, offer.salary_max]
+        .filter(n => n != null).map(n => n.toLocaleString("en-US"));
+      if (amounts.length) {
+        const prefix = offer.salary_min == null ? "Up to " : offer.salary_max == null ? "From " : "";
+        const unit = offer.salary_unit ? " / " + offer.salary_unit.toLowerCase() : "";
+        card.append(el("div", {className: "job-pay",
+          textContent: prefix + amounts.join(" - ") + " " + (offer.salary_currency || "") + unit}));
+      }
+      const actions = el("div", {className: "job-actions"});
+      if (/^https?:\/\//i.test(offer.url || "")) {
+        actions.append(el("a", {href: offer.url, target: "_blank",
+          rel: "noopener noreferrer", textContent: "View offer \u2197"}));
+      }
+      const remove = el("button", {type: "button", className: "small-btn", textContent: "Remove"});
+      remove.onclick = () => removeFromList(offer, remove);
+      actions.append(remove);
+      card.append(actions);
+      return card;
+    }
+
+    let shortlistRequest = 0;
     async function loadShortlist() {
+      const request = ++shortlistRequest;
       const profileId = $("list-profile").value;
-      if (!profileId) {
-        $("shortlist").replaceChildren();
-        return;
+      const list = $("shortlist");
+      list.replaceChildren();
+      $("list-empty").hidden = true;
+      $("saved-count").textContent = profileId ? "Loading offers..." : "";
+      $("shortlist-msg").textContent = "";
+      try {
+        let offers = [];
+        if (profileId) {
+          const res = await fetch("/api/shortlist?profile_id=" + encodeURIComponent(profileId));
+          if (!res.ok) throw Error();
+          offers = (await res.json()).offers;
+        }
+        if (request !== shortlistRequest) return;
+        $("saved-count").textContent = offers.length + (offers.length === 1 ? " saved offer" : " saved offers");
+        list.replaceChildren(...offers.map(savedCard));
+        $("list-empty").hidden = offers.length > 0;
+        $("list-empty-title").textContent = profileId ? "No saved offers yet" : "Create a profile first";
+        $("list-empty-help").textContent = profileId
+          ? "Select + Shortlist on a search result to save it here."
+          : "Save your profile to start collecting offers.";
+      } catch {
+        if (request !== shortlistRequest) return;
+        $("saved-count").textContent = "";
+        setMsg($("shortlist-msg"), "Could not load saved offers. Please try again.", false);
       }
-      const res = await fetch(`/api/shortlist?profile_id=${encodeURIComponent(profileId)}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setMsg($("shortlist-msg"), data.error || "Could not fetch the shortlist.", false);
-        return;
-      }
-      const items = data.offers.map((offer) => {
-        const li = document.createElement("li");
-        const text = document.createElement("span");
-        text.textContent = `${offer.title} (${offer.company})`;
-        const btn = document.createElement("button");
-        btn.className = "small-btn";
-        btn.type = "button";
-        btn.textContent = "Remove";
-        btn.addEventListener("click", () => removeFromList(offer, btn));
-        li.append(text, btn);
-        return li;
-      });
-      $("shortlist").replaceChildren(
-        ...(items.length ? items : [Object.assign(document.createElement("li"), {
-          textContent: "The shortlist is empty.",
-        })]),
-      );
     }
 
     async function addToList(offerId, btn, profileId, msgEl) {
@@ -1277,7 +1447,7 @@
         const addBtn = document.createElement("button");
         addBtn.className = "small-btn";
         addBtn.type = "button";
-        addBtn.textContent = "Add";
+        addBtn.textContent = "+ Shortlist";
         addBtn.title = "Add to the shortlist";
         addBtn.addEventListener("click", () => addToList(m.id, addBtn, profileId, msgEl));
         actionCell.appendChild(addBtn);
@@ -1354,15 +1524,19 @@
       // The user confirms in this dialog; only then is confirmed=true sent.
       if (!window.confirm(`Remove the offer "${offer.title}" from the shortlist?`)) return;
       btn.disabled = true;
-      const res = await postJson("/api/shortlist/remove", {
-        profile_id: $("list-profile").value,
-        offer_id: offer.id,
-        confirmed: true,
-      });
-      setMsg($("shortlist-msg"),
-        res.data.status === "removed" ? "Removed from the shortlist." : "Could not remove.",
-        res.data.status === "removed");
-      await loadShortlist();
+      const profileId = $("list-profile").value;
+      try {
+        const res = await postJson("/api/shortlist/remove", {
+          profile_id: profileId, offer_id: offer.id, confirmed: true,
+        });
+        if (profileId !== $("list-profile").value) return;
+        if (res.data.status !== "removed") throw Error();
+        await loadShortlist();
+      } catch {
+        btn.disabled = false;
+        if (profileId === $("list-profile").value)
+          setMsg($("shortlist-msg"), "Could not remove this offer.", false);
+      }
     }
   </script>
 </body>
